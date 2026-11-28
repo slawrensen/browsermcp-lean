@@ -1,0 +1,1260 @@
+{
+  "schemaVersion": 1,
+  "suite": "browsermcp-native-tab-mute",
+  "scope": "Real extension and MCP commands checked against Chrome tabs.MutedInfo. Native state only: no acoustic recording, audio-device measurement, or tab-strip screenshot assertion.",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "architecture": "x64",
+    "browser": "158.0.8127.18",
+    "extensionVersion": "2.2.4"
+  },
+  "smokeSectionsPassed": 21,
+  "smokeSectionsFailed": 0,
+  "observations": [
+    {
+      "scenario": "unpaired native mute denied",
+      "command": "tab mute 117526000",
+      "returnedError": true,
+      "expectedMuted": {
+        "117526000": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526000,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117525999],
+        "highlightedTabIds": [117525999],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526000,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117525999],
+        "highlightedTabIds": [117525999],
+        "focusedWindowIds": [117525995]
+      },
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true
+      }
+    },
+    {
+      "scenario": "selected tab muted, idempotent and persistent through reload",
+      "command": "tab mute",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": true,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true
+      }
+    },
+    {
+      "scenario": "selected tab muted, idempotent and persistent through reload",
+      "command": "tab mute",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": true,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true
+      }
+    },
+    {
+      "scenario": "selected tab muted, idempotent and persistent through reload",
+      "command": "reload",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": true,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true
+      }
+    },
+    {
+      "scenario": "selected tab unmuted idempotently",
+      "command": "tab unmute",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true
+      }
+    },
+    {
+      "scenario": "selected tab unmuted idempotently",
+      "command": "tab unmute",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true
+      }
+    },
+    {
+      "scenario": "explicit unclaimed same-origin target without adoption",
+      "command": "tab mute 117526009",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": true
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true,
+        "tabListSucceeded": true,
+        "explicitTargetNotAdopted": true
+      }
+    },
+    {
+      "scenario": "explicit unclaimed same-origin target without adoption",
+      "command": "tab mute 117526009",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": true
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true,
+        "tabListSucceeded": true,
+        "explicitTargetNotAdopted": true
+      }
+    },
+    {
+      "scenario": "explicit unclaimed same-origin target without adoption",
+      "command": "tab unmute 117526009",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true,
+        "tabListSucceeded": true,
+        "explicitTargetNotAdopted": true
+      }
+    },
+    {
+      "scenario": "explicit unclaimed same-origin target without adoption",
+      "command": "tab unmute 117526009",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true,
+        "tabListSucceeded": true,
+        "explicitTargetNotAdopted": true
+      }
+    },
+    {
+      "scenario": "native change outside MCP reflected in tab list",
+      "command": "tab list",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": true
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "tabListSucceeded": true,
+        "nativeStateReflectedInTabList": true,
+        "explicitTargetNotAdopted": true
+      }
+    },
+    {
+      "scenario": "native change outside MCP reflected in tab list",
+      "command": "tab list",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526009": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526009,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": -1,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526005],
+        "highlightedTabIds": [117526005],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "tabListSucceeded": true,
+        "nativeStateReflectedInTabList": true,
+        "explicitTargetNotAdopted": true
+      }
+    },
+    {
+      "scenario": "other app's tab cannot be muted without adoption",
+      "command": "tab mute 117526024",
+      "returnedError": true,
+      "expectedMuted": {
+        "117526003": false,
+        "117526024": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": true,
+            "highlighted": true,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526024,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1921420089,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526003],
+        "highlightedTabIds": [117526003],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": true,
+            "highlighted": true,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526024,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1921420089,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526003],
+        "highlightedTabIds": [117526003],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true
+      }
+    },
+    {
+      "scenario": "explicit adoption and native mute succeed in one batch",
+      "command": "tab select 117526024\ntab mute",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526024": true
+      },
+      "expectedGroupIds": {
+        "117526024": 1894115979
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": true,
+            "highlighted": true,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526024,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1921420089,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526003],
+        "highlightedTabIds": [117526003],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": true,
+            "highlighted": true,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526024,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526003],
+        "highlightedTabIds": [117526003],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526024,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true
+      }
+    },
+    {
+      "scenario": "unmute adopted tab and restore original selection",
+      "command": "tab unmute\ntab select 117526003",
+      "returnedError": false,
+      "expectedMuted": {
+        "117526003": false,
+        "117526024": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": true,
+            "highlighted": true,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526024,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": true,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526003],
+        "highlightedTabIds": [117526003],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526003,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": true,
+            "highlighted": true,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          },
+          {
+            "tabId": 117526024,
+            "mutedInfo": {
+              "extensionId": "pmapbgfjjndiedcmigignjkbcpgnjngm",
+              "muted": false,
+              "reason": "extension"
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526003],
+        "highlightedTabIds": [117526003],
+        "focusedWindowIds": [117525995]
+      },
+      "selectedTabId": 117526003,
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true,
+        "expectedMcpSelection": true,
+        "nativeChangeAttributedToExtension": true
+      }
+    },
+    {
+      "scenario": "paused native mute denied",
+      "command": "tab mute 117526025",
+      "returnedError": true,
+      "expectedMuted": {
+        "117526025": false
+      },
+      "before": {
+        "tabs": [
+          {
+            "tabId": 117526025,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526026],
+        "highlightedTabIds": [117526026],
+        "focusedWindowIds": [117525995]
+      },
+      "after": {
+        "tabs": [
+          {
+            "tabId": 117526025,
+            "mutedInfo": {
+              "muted": false
+            },
+            "active": false,
+            "highlighted": false,
+            "groupId": 1894115979,
+            "windowId": 117525995,
+            "debuggerAttached": true
+          }
+        ],
+        "activeTabIds": [117526026],
+        "highlightedTabIds": [117526026],
+        "focusedWindowIds": [117525995]
+      },
+      "checks": {
+        "expectedCommandOutcome": true,
+        "expectedNativeMuteState": true,
+        "focusSelectionGroupingAndAttachmentAsExpected": true
+      }
+    }
+  ]
+}

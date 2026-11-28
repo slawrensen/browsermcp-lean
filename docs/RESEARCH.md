@@ -1,6 +1,6 @@
 # Research and engineering rationale
 
-**Research date: November 28, 2026.** Baseline: Browser MCP server **2.5.0**, upstream commit [`a51ddc4ee2210b102468a52b114e6f00e5bd206e`](https://github.com/BrowserMCP/mcp/commit/a51ddc4ee2210b102468a52b114e6f00e5bd206e). This document records the evidence and decisions behind a focused fork. The final code passed the full browser CI; [VALIDATION.md](VALIDATION.md) records the tested commit, results, and limitations.
+**Research date: November 28, 2026.** Baseline: Browser MCP server **2.5.0**, upstream commit [`a51ddc4ee2210b102468a52b114e6f00e5bd206e`](https://github.com/BrowserMCP/mcp/commit/a51ddc4ee2210b102468a52b114e6f00e5bd206e). This document records the evidence and decisions behind a focused fork. [VALIDATION.md](VALIDATION.md) separately records the tested commits, results, and limitations for the snapshot/output release and the native tab audio follow-up.
 
 ## Decision
 
@@ -106,7 +106,7 @@ BROWSER_MCP_BENCHMARK_PATH="$PWD/test-results/controlled-observations.json" \
 pnpm smoke
 ```
 
-The synthetic test, targeted typecheck/lint, and extension/server build stages passed locally. Browser execution encountered two environmental barriers: the pinned Chrome download returned HTTP 403; an official Debian Chromium 156 alternative was obtained, but the execution sandbox denied Chromium's required socket operation. No successful browser run is inferred from the local builds. A test-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` override supports explicit alternate-browser runs without changing defaults. The final GitHub Actions run used pinned Chrome for Testing 158.0.8127.18 and passed 330 tests plus all 20 extension smoke checks; seven existing opt-in headed experiments were skipped. [VALIDATION.md](VALIDATION.md) contains the exact tested commit and evidence.
+The synthetic test, targeted typecheck/lint, and extension/server build stages passed locally. Browser execution encountered two environmental barriers: the pinned Chrome download returned HTTP 403; an official Debian Chromium 156 alternative was obtained, but the execution sandbox denied Chromium's required socket operation. No successful browser run is inferred from the local builds. A test-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` override supports explicit alternate-browser runs without changing defaults. The preceding snapshot/output GitHub Actions run used pinned Chrome for Testing 158.0.8127.18 and passed 330 tests plus all 20 extension smoke checks; seven existing opt-in headed experiments were skipped. [VALIDATION.md](VALIDATION.md) contains that exact tested commit and the separate native tab audio follow-up evidence.
 
 For a later effectiveness claim, compare upstream and fork on the same tasks, model version, prompts, environment, and call limits. Record functional completion, wrong-element actions, stale-reference recovery, observation tokens using a named tokenizer, total tokens, calls, latency, and full refreshes. Payload reduction should be accepted only alongside satisfactory task behavior.
 

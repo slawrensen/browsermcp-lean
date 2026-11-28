@@ -7,10 +7,54 @@ This is an independent Browser MCP fork based on upstream commit
 
 The first release did not implement or validate muting. Server
 `2.5.0-lean.2` and extension `2.2.4` add native per-tab mute/unmute.
-Their dedicated regression and real-extension smoke results are pending the
-new CI run; the earlier snapshot/output results below do not establish mute
-behavior. This section will record the tested commit and evidence before the
-follow-up is delivered.
+
+The [native audio CI run](https://github.com/slawrensen/browsermcp-lean/actions/runs/46201069820)
+passed at code commit `300aae2f249ab6c647c836ed7f9e88537f4f8c04`:
+
+| Gate                                     | Result                                                   |
+| ---------------------------------------- | -------------------------------------------------------- |
+| Lint, formatting, all package typechecks | Passed                                                   |
+| MCP suite                                | 260 passed; 7 existing opt-in headed experiments skipped |
+| Extension core                           | 114 passed                                               |
+| Extension identity                       | 1 passed                                                 |
+| Total automated tests                    | 375 passed; 7 skipped                                    |
+| Production build                         | Passed                                                   |
+| Real extension smoke suite               | 21/21 passed                                             |
+
+The downloaded [native state evidence](validation/native-tab-audio.json)
+contains **16 observations and 87 passing assertions**, collected through the
+real extension in Chrome for Testing **158.0.8127.18** on Linux x64 with Node
+**24.22.3**. It checks actual `chrome.tabs` native state, separately from the
+MCP command's acknowledgement. The coverage includes:
+
+- Selected-tab mute/unmute, repeated idempotent commands and persistence through
+  a page reload.
+- An explicit, unclaimed same-origin target while the other tab remains
+  unmuted, with focus, selection, grouping and attachment unchanged.
+- Native changes outside the MCP command path reflected in `tab list`.
+- Pairing, Stop and other-app ownership denials without a native mutation.
+- Explicit adoption followed immediately by mute in one batch, then unmute and
+  restoration of the original selections and owners.
+
+The unit tests also exercise API/readback failures, target-specific locking,
+unrelated page/dialog state, stale ownership and update guidance for an older
+extension. A state-order regression failed before fixing the adoption race:
+`groupTab` now sends ownership state before returning its RPC response.
+
+The [validation artifact](https://github.com/slawrensen/browsermcp-lean/actions/runs/46201069820/artifacts/15285762222)
+was downloaded and its ZIP SHA-256 verified as
+`d32200bfb208f763c58a767fbe59898833967be3760a9fea680bf2a94a2dad33`.
+Its native observations are preserved above with JSON formatting normalized;
+the parsed data is identical to the artifact. The accompanying
+[snapshot benchmark](benchmarks/controlled-observations-lean2.json) records the
+new runtime version and reproduces the preceding release's output measurements.
+A following documentation-only commit records these results without changing
+the tested code.
+
+This is native tab-state validation in a real Chromium process. It does not
+include an acoustic recording, audio-device measurement or visual tab-strip
+screenshot assertion. The Chrome API defines the muted indicator from this
+native state. The feature does not edit Chrome's stored site sound preference.
 
 ## What is measured
 

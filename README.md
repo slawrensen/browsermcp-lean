@@ -134,6 +134,10 @@ return update/reload guidance when an older extension is connected. The newer se
 version replaces an already-running `2.5.0-lean.1` daemon through its existing
 authenticated lifecycle.
 
+[Validated in real Chrome](docs/VALIDATION.md#native-tab-audio-follow-up): 16
+native state observations and 87 passing assertions, within a fully passing
+375-test run and 21/21 extension smoke checks.
+
 ## Use less context
 
 Agents receive one `browser` tool. Commands are still newline-separated and
