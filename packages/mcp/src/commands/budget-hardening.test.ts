@@ -64,6 +64,7 @@ function startBudgetHarness() {
     createTab: unused,
     closeTab: unused,
     activateTab: unused,
+    setTabMuted: unused,
     groupTab: unused,
     noteActivity: () => {},
     page: unused,

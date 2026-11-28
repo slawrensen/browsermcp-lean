@@ -58,6 +58,26 @@ The fork adds no new model-facing tool. Delta flags extend an existing command. 
 
 ## Measured evidence
 
+### Native tab audio control
+
+The first fork version did not implement tab muting. The follow-up adds
+`tab mute [<tabId>]` and `tab unmute [<tabId>]` through the existing browser
+command and relay. The [official Chrome Tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs)
+defines `tabs.update(tabId, {muted})` and `mutedInfo.muted`; the latter represents
+native tab sound suppression and the muted audio indicator. It covers the tab,
+including embedded players and Web Audio, without modifying media elements.
+
+Chrome's [site sound settings](https://developer.chrome.com/docs/extensions/reference/api/contentSettings)
+are a separate scope. This implementation does not request `contentSettings`
+or change site sound preferences. It sets a boolean rather than toggling, checks
+the returned native state, retains pairing/Stop/exposure guards, and reports a
+small acknowledgement. Older extensions fail with update guidance through an
+additive relay capability. The native extension smoke checks in
+[VALIDATION.md](VALIDATION.md) are the evidence for this feature; the earlier
+snapshot benchmark and its CI run did not validate muting.
+
+### Snapshot payload measurements
+
 The committed [synthetic report](benchmarks/synthetic-observations.json) uses a deterministic 80-row ARIA-like fixture. It executes the serializer and snapshot-history functions without launching a browser or calling a model. Values below are **UTF-16 code units**, as counted by JavaScript `string.length`; the JSON also records UTF-8 bytes and fixture/output hashes.
 
 | Scenario                                                              | Ordinary or before | Improved or after |

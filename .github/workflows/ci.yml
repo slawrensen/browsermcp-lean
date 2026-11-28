@@ -47,11 +47,15 @@ jobs:
       # Drives the built extension through the server in headless Chromium
       - name: Smoke test
         run: pnpm smoke
+        env:
+          BROWSER_MCP_AUDIO_EVIDENCE_PATH: ${{ github.workspace }}/test-results/native-tab-audio.json
 
       - name: Save controlled benchmark evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: browsermcp-lean-validation
-          path: test-results/controlled-observations.json
+          path: |
+            test-results/controlled-observations.json
+            test-results/native-tab-audio.json
           if-no-files-found: warn

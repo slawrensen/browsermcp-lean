@@ -195,6 +195,8 @@ export type RelayCapability =
   | "tabOpened"
   /** The extension manages tab groups per AI app */
   | "tabGroups"
+  /** The extension sets and reports native tab audio muting */
+  | "tabMute"
   | (string & {});
 
 // --- State the extension reports ---
@@ -210,6 +212,8 @@ export type ExposedTab = {
   /** The active tab of its window */
   active: boolean;
   pinned: boolean;
+  /** Native tab audio state. Absent when an older extension doesn't report it */
+  muted?: boolean;
   /** The AI app whose group the tab is in (`AppInfo.id`), or that it's assigned to while pinned (pinned tabs can't be grouped) */
   appId?: string;
   /** Whether the debugger is attached to it */
@@ -265,6 +269,11 @@ export type ExtensionRequestMap = {
   closeTab: { params: { tabId: number }; result: void };
   /** Makes the tab active in its window and focuses the window */
   activateTab: { params: { tabId: number }; result: void };
+  /** Sets native tab audio muting without changing focus or media playback. Returns the verified browser state */
+  setTabMuted: {
+    params: { tabId: number; muted: boolean };
+    result: { muted: boolean };
+  };
   /** Puts the tab in the app's group (pinned tabs are only assigned, not grouped), or takes it out of any app's group with `app: null` */
   groupTab: {
     params: { tabId: number; app: AppInfo | null };

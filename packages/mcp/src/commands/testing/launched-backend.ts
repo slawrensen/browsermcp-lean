@@ -26,6 +26,7 @@ type Tab = {
   title: string;
   appId?: string;
   pinned: boolean;
+  muted?: boolean;
 };
 
 export type LaunchOptions = {
@@ -244,6 +245,7 @@ export class LaunchedBackend implements BrowserBackend {
       pinned: tab.pinned,
       appId: tab.appId,
       attached: this.claimed.has(tabId),
+      muted: tab.muted ?? false,
     }));
   }
 
@@ -267,6 +269,13 @@ export class LaunchedBackend implements BrowserBackend {
 
   async activateTab(tabId: number) {
     await this.tab(tabId).page.bringToFront();
+  }
+
+  /** Test model only: native Chrome tab muting is verified by the real-extension smoke test. */
+  async setTabMuted(tabId: number, muted: boolean): Promise<boolean> {
+    this.tab(tabId).muted = muted;
+    this.emitState();
+    return muted;
   }
 
   async groupTab(tabId: number, app: AppInfo | null) {

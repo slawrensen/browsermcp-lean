@@ -75,6 +75,11 @@ export interface StepContext {
     browserOf(tabId: number): string | undefined;
     select(tabId: number): Promise<void>;
     close(tabId?: number): Promise<void>;
+    /** Native full-tab mute state; an explicit ID never changes the current tab. */
+    setMuted(
+      muted: boolean,
+      tabId?: number,
+    ): Promise<{ tabId: number; muted: boolean }>;
   };
   /** The connected browsers (Chrome profiles) */
   browsers: {
@@ -926,8 +931,8 @@ export const COMMANDS: CommandDef[] = [
   {
     name: "tab",
     usage:
-      "tab list | tab new [<url>] | tab select <tabId> | tab close [<tabId>]   # close: tabs you opened",
-    help: "Lists the browser's tabs (* marks yours), opens a background tab of your own, switches to a tab (one of the user's too), or closes a tab you opened.",
+      "tab list | tab new [<url>] | tab select <tabId> | tab close [<tabId>] | tab mute [<tabId>] | tab unmute [<tabId>]",
+    help: "Lists tabs, opens a background tab, selects a tab, closes a tab you opened, or sets native tab audio muted/unmuted. Mute defaults to the current tab; an explicit ID leaves selection, grouping, focus and debugger attachment unchanged. Select another app's tab first to adopt it. Muted tabs are marked in tab list.",
     noPage: true,
     navigates: true,
     flags: { browser: true },
@@ -935,14 +940,18 @@ export const COMMANDS: CommandDef[] = [
     whileDialog: true,
     timeoutMs: () => NAVIGATION_STEP_MS,
     async run(ctx) {
-      const sub = positional(ctx.args, 0, "list, new, select or close");
+      const sub = positional(
+        ctx.args,
+        0,
+        "list, new, select, close, mute or unmute",
+      );
       const browser = ctx.args.flags.browser;
       if (browser !== undefined && sub !== "new") {
         throw new StepError("--browser goes with `tab new`");
       }
       const id = () => {
         const value = Number(positional(ctx.args, 1, "<tabId>"));
-        if (!Number.isInteger(value))
+        if (!Number.isSafeInteger(value) || value <= 0)
           throw new StepError("<tabId> is a number from `tab list`");
         return value;
       };
@@ -958,7 +967,16 @@ export const COMMANDS: CommandDef[] = [
       } else if (sub === "select") await ctx.tabs.select(id());
       else if (sub === "close") {
         await ctx.tabs.close(ctx.args.positional[1] ? id() : undefined);
-      } else throw new StepError("tab takes list, new, select or close");
+      } else if (sub === "mute" || sub === "unmute") {
+        const result = await ctx.tabs.setMuted(
+          sub === "mute",
+          ctx.args.positional[1] ? id() : undefined,
+        );
+        ctx.note(`tab ${result.tabId} ${result.muted ? "muted" : "unmuted"}`);
+      } else
+        throw new StepError(
+          "tab takes list, new, select, close, mute or unmute",
+        );
     },
   },
   {

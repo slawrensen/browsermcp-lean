@@ -1,8 +1,8 @@
 {
   "name": "@browsermcp/mcp",
-  "version": "2.5.0-lean.1",
+  "version": "2.5.0-lean.2",
   "private": true,
-  "description": "Browser MCP Lean: bounded snapshots and strict output budgets",
+  "description": "Browser MCP Lean: bounded snapshots, output budgets and native tab muting",
   "author": "Browser MCP",
   "license": "Apache-2.0",
   "homepage": "https://github.com/slawrensen/browsermcp-lean",

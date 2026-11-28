@@ -3,6 +3,15 @@
 This is an independent Browser MCP fork based on upstream commit
 `a51ddc4ee2210b102468a52b114e6f00e5bd206e` (server 2.5.0).
 
+## Native tab audio follow-up
+
+The first release did not implement or validate muting. Server
+`2.5.0-lean.2` and extension `2.2.4` add native per-tab mute/unmute.
+Their dedicated regression and real-extension smoke results are pending the
+new CI run; the earlier snapshot/output results below do not establish mute
+behavior. This section will record the tested commit and evidence before the
+follow-up is delivered.
+
 ## What is measured
 
 The committed [synthetic report](benchmarks/synthetic-observations.json) measures
@@ -38,7 +47,7 @@ build and the upstream extension smoke test. It uses Playwright's pinned
 Chromium by default; `PLAYWRIGHT_CHROMIUM_EXECUTABLE` is an explicit test-only
 override for developers, never a production setting.
 
-The final [full CI run](https://github.com/slawrensen/browsermcp-lean/actions/runs/46197546110)
+The preceding snapshot/output [full CI run](https://github.com/slawrensen/browsermcp-lean/actions/runs/46197546110)
 passed at code commit `b72cb209568249d55503470a9aeefa255b5cdb7a`:
 
 | Gate                                     | Result                                          |

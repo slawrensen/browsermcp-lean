@@ -51,6 +51,10 @@ const serverEntry = path.resolve(
 const outDir = args.out
   ? path.resolve(args.out)
   : path.resolve(extensionDir, "../smoke");
+const audioEvidencePath = process.env.BROWSER_MCP_AUDIO_EVIDENCE_PATH;
+if (audioEvidencePath && !path.isAbsolute(audioEvidencePath)) {
+  throw new Error("BROWSER_MCP_AUDIO_EVIDENCE_PATH must be absolute");
+}
 const PAUSED_MESSAGE =
   "The user paused Browser MCP. Ask them to click Resume in its popup";
 /** Ports the browser must never reach: 0.1.x servers' and the real daemon's */
@@ -99,6 +103,7 @@ const clients: Client[] = [];
 cleanups.push(() => Promise.all(clients.map((c) => c.close().catch(() => {}))));
 
 const results: { name: string; ok: boolean; error?: string; ms: number }[] = [];
+const nativeMuteObservations: NativeMuteObservation[] = [];
 /** What the running section is doing, for its failure report */
 const progress: {
   step: string;
@@ -168,6 +173,24 @@ try {
           `Click Allow in the Browser MCP extension's popup. The code is ${pairingCode}`,
         `tool says ${JSON.stringify(result.text)}, popup ${pairingCode}`,
       );
+      const unpairedTab = await inWorker(async (url) => {
+        const { chrome } = globalThis as unknown as { chrome: Chrome };
+        return (await chrome.tabs.create({ url, active: false })).id!;
+      }, fixtures.url("/second"));
+      try {
+        await checkNativeMute({
+          scenario: "unpaired native mute denied",
+          client: alpha,
+          command: `tab mute ${unpairedTab}`,
+          expectedMuted: { [unpairedTab]: false },
+          errorContains: "Click Allow in the Browser MCP extension's popup",
+        });
+      } finally {
+        await inWorker(async (tabId) => {
+          const { chrome } = globalThis as unknown as { chrome: Chrome };
+          await chrome.tabs.remove(tabId);
+        }, unpairedTab);
+      }
       await shot(popup, "popup-allow");
       await popup.getByRole("button", { name: "Allow", exact: true }).click();
       await popup
@@ -316,6 +339,120 @@ requests --filter api`,
       closed.text,
     );
   });
+
+  await section(
+    "native tab audio: mute, unmute, reload and isolated explicit targets",
+    async () => {
+      const original = await nativeMuteState([alphaTab]);
+      const otherTab = await inWorker(async (url) => {
+        const { chrome } = globalThis as unknown as { chrome: Chrome };
+        return (await chrome.tabs.create({ url, active: false })).id!;
+      }, fixtures.url("/second"));
+      try {
+        await waitFor("the unclaimed same-origin tab", async () => {
+          const list = await call(alpha, "tab list", false);
+          const loaded = await inWorker(async (tabId) => {
+            const { chrome } = globalThis as unknown as { chrome: Chrome };
+            return (await chrome.tabs.get(tabId)).status === "complete";
+          }, otherTab);
+          return loaded && !!tabListLine(list.text, otherTab);
+        });
+        const sameOrigin = await inWorker(
+          async (ids) => {
+            const { chrome } = globalThis as unknown as { chrome: Chrome };
+            const tabs = await Promise.all(
+              ids.map((id) => chrome.tabs.get(id)),
+            );
+            return (
+              new URL(tabs[0]!.url!).origin === new URL(tabs[1]!.url!).origin
+            );
+          },
+          [alphaTab, otherTab],
+        );
+        expect(sameOrigin, "the two audio-control targets share an origin");
+        const initial = await nativeMuteState([alphaTab, otherTab]);
+        expect(
+          initial.tabs.every((tab) => tab.mutedInfo?.muted === false),
+          `audio fixtures start unmuted: ${JSON.stringify(initial)}`,
+        );
+        expect(
+          initial.tabs.find((tab) => tab.tabId === otherTab)?.groupId === -1,
+          "the explicit target starts outside the app's tab group",
+        );
+
+        for (const command of ["tab mute", "tab mute", "reload"]) {
+          await checkNativeMute({
+            scenario:
+              "selected tab muted, idempotent and persistent through reload",
+            client: alpha,
+            command,
+            expectedMuted: { [alphaTab]: true, [otherTab]: false },
+            selectedTabId: alphaTab,
+            extensionChangedTab: alphaTab,
+          });
+        }
+        for (const command of ["tab unmute", "tab unmute"]) {
+          await checkNativeMute({
+            scenario: "selected tab unmuted idempotently",
+            client: alpha,
+            command,
+            expectedMuted: { [alphaTab]: false, [otherTab]: false },
+            selectedTabId: alphaTab,
+            extensionChangedTab: alphaTab,
+          });
+        }
+        for (const muted of [true, true, false, false]) {
+          await checkNativeMute({
+            scenario: "explicit unclaimed same-origin target without adoption",
+            client: alpha,
+            command: `tab ${muted ? "mute" : "unmute"} ${otherTab}`,
+            expectedMuted: { [alphaTab]: false, [otherTab]: muted },
+            selectedTabId: alphaTab,
+            extensionChangedTab: otherTab,
+            unclaimedTabId: otherTab,
+          });
+        }
+
+        // A native change made outside the MCP command path must reach tab list.
+        // This is not a simulation of Chrome's per-site sound setting.
+        for (const muted of [true, false]) {
+          await inWorker(
+            async ({ tabId, muted }) => {
+              const { chrome } = globalThis as unknown as { chrome: Chrome };
+              await chrome.tabs.update(tabId, { muted });
+            },
+            { tabId: otherTab, muted },
+          );
+          await waitFor("the native audio update in tab list", async () => {
+            const list = await call(alpha, "tab list", false);
+            return tabListMuted(list.text, otherTab) === muted;
+          });
+          await checkNativeMute({
+            scenario: "native change outside MCP reflected in tab list",
+            client: alpha,
+            command: "tab list",
+            expectedMuted: { [alphaTab]: false, [otherTab]: muted },
+            selectedTabId: alphaTab,
+            listedMuted: { [otherTab]: muted },
+            unclaimedTabId: otherTab,
+          });
+        }
+      } finally {
+        await inWorker(
+          async ({ alphaTab, otherTab, muted }) => {
+            const { chrome } = globalThis as unknown as { chrome: Chrome };
+            await chrome.tabs.update(alphaTab, { muted });
+            await chrome.tabs.remove(otherTab);
+          },
+          {
+            alphaTab,
+            otherTab,
+            muted: original.tabs[0]!.mutedInfo?.muted ?? false,
+          },
+        );
+      }
+    },
+  );
 
   await section("a click at 125% zoom", async () => {
     await call(alpha, `goto ${fixtures.url("/zoom")}`);
@@ -581,6 +718,76 @@ get text #out`,
       );
       expect(groups[0]!.color !== groups[1]!.color, JSON.stringify(groups));
       await waitFor("a badge of 2", async () => (await badge()) === "2");
+      await checkNativeMute({
+        scenario: "other app's tab cannot be muted without adoption",
+        client: alpha,
+        command: `tab mute ${betaTab}`,
+        expectedMuted: { [alphaTab]: false, [betaTab]: false },
+        selectedTabId: alphaTab,
+        errorContains: "belongs to another AI app",
+      });
+      expect(
+        (await currentTabId(beta)) === betaTab,
+        "denied mute leaves the other app's selected tab unchanged",
+      );
+      try {
+        await checkNativeMute({
+          scenario: "explicit adoption and native mute succeed in one batch",
+          client: alpha,
+          command: `tab select ${betaTab}\ntab mute`,
+          expectedMuted: { [alphaTab]: false, [betaTab]: true },
+          selectedTabId: betaTab,
+          extensionChangedTab: betaTab,
+          expectedGroupIds: { [betaTab]: groups[0]!.id },
+        });
+        await checkNativeMute({
+          scenario: "unmute adopted tab and restore original selection",
+          client: alpha,
+          command: `tab unmute\ntab select ${alphaTab}`,
+          expectedMuted: { [alphaTab]: false, [betaTab]: false },
+          selectedTabId: alphaTab,
+          extensionChangedTab: betaTab,
+        });
+      } finally {
+        const betaRestored = await call(
+          beta,
+          `tab select ${betaTab}\ntab unmute`,
+          false,
+        );
+        const alphaRestored = await call(
+          alpha,
+          `tab select ${alphaTab}`,
+          false,
+        );
+        expect(!betaRestored.isError, betaRestored.text);
+        expect(!alphaRestored.isError, alphaRestored.text);
+        expect(
+          (await currentTabId(beta, false)) === betaTab &&
+            (await currentTabId(alpha, false)) === alphaTab,
+          "both apps' original selected tabs are restored",
+        );
+        const restored = await inWorker(
+          async (ids) => {
+            const { chrome } = globalThis as unknown as { chrome: Chrome };
+            return Promise.all(
+              ids.map(async (id) => {
+                const tab = await chrome.tabs.get(id);
+                return {
+                  muted: tab.mutedInfo?.muted,
+                  group: (await chrome.tabGroups.get(tab.groupId)).title,
+                };
+              }),
+            );
+          },
+          [alphaTab, betaTab],
+        );
+        expect(
+          restored[0]!.group === "Smoke Alpha" &&
+            restored[1]!.group === "Smoke Beta" &&
+            restored.every((tab) => tab.muted === false),
+          `native groups and unmuted state restored: ${JSON.stringify(restored)}`,
+        );
+      }
     },
   );
 
@@ -604,6 +811,7 @@ get text #out`,
 
   await section("Stop and Resume in the popup", async () => {
     const popup = await openPopup();
+    const selectedTab = await currentTabId(alpha);
     const tabsBefore = await tabCount();
     // The popup marks the tabs the debugger is attached to
     await popup.getByText("In use").first().waitFor();
@@ -618,6 +826,13 @@ get text #out`,
       async () => (await popup.getByText("In use").count()) === 0,
     );
     await waitFor("no badge", async () => (await badge()) === "");
+    await checkNativeMute({
+      scenario: "paused native mute denied",
+      client: alpha,
+      command: `tab mute ${selectedTab}`,
+      expectedMuted: { [selectedTab]: false },
+      errorContains: PAUSED_MESSAGE,
+    });
     await popup.getByRole("button", { name: "Resume" }).click();
     await popup.getByRole("button", { name: "Stop" }).waitFor();
     await popup.close();
@@ -787,6 +1002,34 @@ writeFileSync(
   JSON.stringify(results, null, 2),
 );
 const failed = results.filter((r) => !r.ok);
+if (audioEvidencePath) {
+  mkdirSync(path.dirname(audioEvidencePath), { recursive: true });
+  writeFileSync(
+    audioEvidencePath,
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        suite: "browsermcp-native-tab-mute",
+        scope:
+          "Real extension and MCP commands checked against Chrome tabs.MutedInfo. Native state only: no acoustic recording, audio-device measurement, or tab-strip screenshot assertion.",
+        runtime: {
+          node: process.version,
+          platform: process.platform,
+          architecture: process.arch,
+          browser: browser.version(),
+          extensionVersion: JSON.parse(
+            readFileSync(path.join(extensionDir, "manifest.json"), "utf8"),
+          ).version,
+        },
+        smokeSectionsPassed: results.length - failed.length,
+        smokeSectionsFailed: failed.length,
+        observations: nativeMuteObservations,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+}
 log(
   `${results.length - failed.length}/${results.length} passed; screenshots in ${outDir}`,
 );
@@ -855,6 +1098,116 @@ function expect(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new CheckFailed(message);
   }
+}
+
+type NativeMuteState = Awaited<ReturnType<typeof nativeMuteState>>;
+type NativeMuteObservation = {
+  scenario: string;
+  command: string;
+  returnedError: boolean;
+  expectedMuted: Record<number, boolean>;
+  expectedGroupIds?: Record<number, number>;
+  before: NativeMuteState;
+  after: NativeMuteState;
+  selectedTabId?: number;
+  checks: Record<string, boolean>;
+};
+
+/** Records native state, never page audio flags or a potentially secret tool reply. */
+async function checkNativeMute(options: {
+  scenario: string;
+  client: Client;
+  command: string;
+  expectedMuted: Record<number, boolean>;
+  /** Only an explicit tab select may intentionally move a tab into the app's group. */
+  expectedGroupIds?: Record<number, number>;
+  selectedTabId?: number;
+  extensionChangedTab?: number;
+  unclaimedTabId?: number;
+  listedMuted?: Record<number, boolean>;
+  errorContains?: string;
+}) {
+  const ids = Object.keys(options.expectedMuted).map(Number);
+  const before = await nativeMuteState(ids);
+  const result = await call(options.client, options.command);
+  const after = await nativeMuteState(ids);
+  const expectedControlState = withoutMutedInfo(before);
+  for (const tab of expectedControlState.tabs) {
+    const expectedGroupId = options.expectedGroupIds?.[tab.tabId];
+    if (expectedGroupId !== undefined) tab.groupId = expectedGroupId;
+  }
+  const checks: Record<string, boolean> = {
+    expectedCommandOutcome: options.errorContains
+      ? result.isError && result.text.includes(options.errorContains)
+      : !result.isError,
+    expectedNativeMuteState: after.tabs.every(
+      (tab) => tab.mutedInfo?.muted === options.expectedMuted[tab.tabId],
+    ),
+    focusSelectionGroupingAndAttachmentAsExpected:
+      JSON.stringify(expectedControlState) ===
+      JSON.stringify(withoutMutedInfo(after)),
+  };
+  let selectedTabId: number | undefined;
+  if (options.selectedTabId !== undefined) {
+    selectedTabId = await currentTabId(options.client, false);
+    checks.expectedMcpSelection = selectedTabId === options.selectedTabId;
+  }
+  if (options.extensionChangedTab !== undefined) {
+    const tab = after.tabs.find((t) => t.tabId === options.extensionChangedTab);
+    checks.nativeChangeAttributedToExtension =
+      tab?.mutedInfo?.reason === "extension" &&
+      tab.mutedInfo.extensionId === extensionId;
+  }
+  if (options.listedMuted || options.unclaimedTabId !== undefined) {
+    const list = await call(options.client, "tab list", false);
+    checks.tabListSucceeded = !list.isError;
+    if (options.listedMuted) {
+      checks.nativeStateReflectedInTabList = Object.entries(
+        options.listedMuted,
+      ).every(([id, muted]) => tabListMuted(list.text, Number(id)) === muted);
+    }
+    if (options.unclaimedTabId !== undefined) {
+      const line = tabListLine(list.text, options.unclaimedTabId);
+      checks.explicitTargetNotAdopted = !!line && !/\byours\b/.test(line);
+    }
+  }
+  nativeMuteObservations.push({
+    scenario: options.scenario,
+    command: options.command,
+    returnedError: result.isError,
+    expectedMuted: options.expectedMuted,
+    ...(options.expectedGroupIds && {
+      expectedGroupIds: options.expectedGroupIds,
+    }),
+    before,
+    after,
+    ...(selectedTabId !== undefined && { selectedTabId }),
+    checks,
+  });
+  for (const [name, passed] of Object.entries(checks)) {
+    expect(
+      passed,
+      `${options.scenario}: ${name}; native ${JSON.stringify(after)}`,
+    );
+  }
+}
+
+function tabListLine(text: string, tabId: number) {
+  return text
+    .split("\n")
+    .find((line) => new RegExp(`^[ *] ${tabId}(?: |$)`).test(line));
+}
+
+function tabListMuted(text: string, tabId: number) {
+  const line = tabListLine(text, tabId);
+  return line === undefined ? undefined : /\([^)]*\bmuted\b[^)]*\)$/.test(line);
+}
+
+function withoutMutedInfo(state: NativeMuteState) {
+  return {
+    ...state,
+    tabs: state.tabs.map(({ mutedInfo: _mutedInfo, ...tab }) => tab),
+  };
 }
 
 async function waitFor(
@@ -1090,6 +1443,53 @@ async function tabCount() {
     const { chrome } = globalThis as unknown as { chrome: Chrome };
     return (await chrome.tabs.query({})).length;
   });
+}
+
+/** Native state, including Chrome focus and debugger targets, independent of MCP's reply. */
+async function nativeMuteState(tabIds: number[]) {
+  return await inWorker(async (ids) => {
+    const { chrome } = globalThis as unknown as { chrome: Chrome };
+    const [tabs, observedTabs, windows, targets] = await Promise.all([
+      chrome.tabs.query({}),
+      Promise.all(
+        ids
+          .slice()
+          .sort((a, b) => a - b)
+          .map((id) => chrome.tabs.get(id)),
+      ),
+      chrome.windows.getAll(),
+      chrome.debugger.getTargets(),
+    ]);
+    return {
+      tabs: observedTabs.map((tab) => {
+        const tabId = tab.id!;
+        return {
+          tabId,
+          mutedInfo: tab.mutedInfo ?? null,
+          active: tab.active,
+          highlighted: tab.highlighted,
+          groupId: tab.groupId,
+          windowId: tab.windowId,
+          // This can include Playwright's own CDP attachment; compare before/after.
+          debuggerAttached: targets.some(
+            (target) => target.tabId === tabId && target.attached,
+          ),
+        };
+      }),
+      activeTabIds: tabs
+        .filter((tab) => tab.active)
+        .map((tab) => tab.id!)
+        .sort((a, b) => a - b),
+      highlightedTabIds: tabs
+        .filter((tab) => tab.highlighted)
+        .map((tab) => tab.id!)
+        .sort((a, b) => a - b),
+      focusedWindowIds: windows
+        .filter((window) => window.focused)
+        .map((window) => window.id!)
+        .sort((a, b) => a - b),
+    };
+  }, tabIds);
 }
 
 async function tabIdOf(url: string) {

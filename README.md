@@ -5,11 +5,12 @@ repeated browser observations while preserving exact text and actionable refs.
 It keeps upstream's single `browser` tool, batched commands, existing signed-in
 Chromium sessions, local pairing, and visible agent tabs.
 
-**New:** corrected text serialization, opt-in snapshot deltas, and strict output
-budgets. No extra runtime dependency, summarization model, service, or MCP tool.
+**New:** corrected text serialization, opt-in snapshot deltas, strict output
+budgets, and native per-tab mute/unmute. No extra runtime dependency,
+summarization model, service, or MCP tool.
 
 Based on upstream `a51ddc4ee2210b102468a52b114e6f00e5bd206e` / server **2.5.0**.
-Fork server version: **2.5.0-lean.1**. This project is not the official Browser
+Fork server version: **2.5.0-lean.2**; fork extension: **2.2.4**. This project is not the official Browser
 MCP distribution. See [modification notice](FORK-NOTICE.md),
 [research](docs/RESEARCH.md), and [validation](docs/VALIDATION.md).
 
@@ -20,6 +21,7 @@ MCP distribution. See [modification notice](FORK-NOTICE.md),
 | Plain-string accessibility children    | Can expand into `undefined [0=D]…`; `find` misses them | Normalize once before rendering, searching and filtering            |
 | Repeated observations                  | Full selected snapshot on every read                   | `snapshot --delta`: full baseline, exact line splice, or unchanged  |
 | Context recovery                       | Ordinary fresh snapshot                                | `snapshot --delta --full` explicitly replaces the baseline          |
+| Native tab audio                       | No mute/unmute command                                 | `tab mute [<id>]`, `tab unmute [<id>]`, and observed mute state     |
 | Default page read with `--max` support | 10,000 characters                                      | 6,000 UTF-16 units, including notices and snapshot metadata         |
 | Whole response                         | Read budget with a fixed status reserve                | All text bounded to 80,000 units, including errors and status lines |
 | Oversized batches                      | No explicit command-count ceiling                      | At most 64 commands and 262,144 input units; reject before effects  |
@@ -94,6 +96,43 @@ checked against the server allowlist in a test. No private signing key is
 distributed. Upstream's store or self-built extension can remain installed when
 using its own separate server; connect only one extension per profile to each
 daemon to avoid duplicate browser listings.
+
+## Native tab mute and unmute
+
+These commands use Chrome's native tab audio state, including its muted tab
+indicator. They affect the entire selected tab, including embedded players and
+Web Audio; they do not depend on finding an HTML audio or video element.
+
+```text
+tab mute
+tab unmute
+```
+
+Without an ID, the target is this MCP session's current tab. To control another
+tab without switching the current tab or focusing its window, use its ID from
+`tab list`:
+
+```text
+tab list
+tab mute 42
+tab unmute 42
+```
+
+Replace `42` with the actual tab ID. The commands set a requested state, so
+repeating `tab mute` keeps it muted. A short acknowledgement reports the
+confirmed native state; `tab list` marks muted tabs. No page snapshot is added.
+Directly targeting a tab assigned to another AI app is rejected; deliberately
+select it first if you intend to take it over. Pairing, Stop and tab-exposure
+rules still apply.
+
+This is **per-tab** muting. Chrome's **Mute site** menu changes a separate
+site-wide sound preference. `tab unmute` clears the tab's native mute state;
+site sound settings, player volume and system volume remain separate controls.
+
+Update both parts: server **2.5.0-lean.2** and extension **2.2.4**. These commands
+return update/reload guidance when an older extension is connected. The newer server
+version replaces an already-running `2.5.0-lean.1` daemon through its existing
+authenticated lifecycle.
 
 ## Use less context
 

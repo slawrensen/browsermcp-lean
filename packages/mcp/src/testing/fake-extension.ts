@@ -28,6 +28,7 @@ import {
   type ExtensionState,
   PAIRING_KEY_ALGORITHM,
   RELAY_PROTOCOL_VERSION,
+  type RelayCapability,
   RelayPaths,
   createPairingNonce,
   pairingCode,
@@ -174,6 +175,7 @@ type FakeTab = {
   url: string;
   title: string;
   pinned: boolean;
+  muted?: boolean;
   appId?: string;
   /** The debugger session (`Target.attachToTarget` with `flatten`) while attached */
   sessionId?: string;
@@ -186,6 +188,8 @@ export type FakeExtensionOptions = {
   /** Sent as `chrome-extension://<id>`. Default: `CHROME_WEB_STORE_EXTENSION_ID` */
   extensionId?: string;
   protocol?: number;
+  /** Override to model an older extension without native mute support. */
+  capabilities?: RelayCapability[];
   /** `pending` waits for `allow()`, as the real extension does for a daemon key it doesn't know, after exchanging nonces for the pairing code (`pairingNonce`, `pairingReveal`). Default: `paired` */
   pairing?: ExtensionState["pairing"];
   /** With `pairing: "pending"`, whether `connect()` sends `pairingNonce` and waits for the daemon's reveal. `false` stays pending without a code, as in the moment before the real extension sends its nonce. Default: true */
@@ -317,7 +321,7 @@ export class FakeExtension {
         userAgent: options.userAgent ?? version.userAgent,
       },
       ...(options.browserId ? { browserId: options.browserId } : {}),
-      capabilities: ["tabOpened"],
+      capabilities: options.capabilities ?? ["tabOpened", "tabMute"],
       challenge: extension.challenge,
       // Like the real extension, no label or focus in `hello`: they come in the first `state` after `welcome`
       state: {
@@ -473,6 +477,7 @@ export class FakeExtension {
               pinned: tab.pinned,
               appId: tab.appId,
               attached: !!tab.sessionId,
+              muted: tab.muted ?? false,
             }));
     return {
       tabs,
@@ -607,6 +612,12 @@ export class FakeExtension {
           targetId: this.tab(request.params.tabId).targetId,
         });
         return undefined;
+      case "setTabMuted": {
+        // This fake verifies transport/state plumbing, not native audio output.
+        this.tab(request.params.tabId).muted = request.params.muted;
+        this.sendState();
+        return { muted: request.params.muted };
+      }
       case "groupTab":
         this.tab(request.params.tabId).appId =
           (request.params.app as AppInfo | null)?.id ?? undefined;

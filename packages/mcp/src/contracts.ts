@@ -149,6 +149,8 @@ export interface BrowserBackend {
   }): Promise<number>;
   closeTab(tabId: number): Promise<void>;
   activateTab(tabId: number): Promise<void>;
+  /** Sets native tab audio state without claiming, selecting or focusing it. Returns the verified state. */
+  setTabMuted(tabId: number, muted: boolean): Promise<boolean>;
   /** Puts a tab in the app's group, or out of any with `null` */
   groupTab(tabId: number, app: AppInfo | null): Promise<void>;
   /** Reports which app acted last (the badge's color), to `browser`, or by default to the browser `createTab()` would use */

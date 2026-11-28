@@ -5,7 +5,7 @@ It is not the official Browser MCP distribution and is not endorsed by its
 maintainers. The upstream Apache-2.0 [LICENSE](LICENSE) is retained.
 
 Base: `a51ddc4ee2210b102468a52b114e6f00e5bd206e`, inspected November 28, 2026.
-Server fork version: `2.5.0-lean.1`.
+Server fork version: `2.5.0-lean.2`. Fork extension version: `2.2.4`.
 
 Changes made for this fork:
 
@@ -17,9 +17,13 @@ Changes made for this fork:
 4. Add correctness regressions, controlled benchmarks and validation records.
 5. Use a distinct extension name, original SVG icon and public extension key/ID.
 6. Provide an isolated launcher using a separate state directory and port 9013.
+7. Add native per-tab mute/unmute commands, state reporting and extension
+   capability detection, using Chrome's tab audio API.
 
 The internal workspace package names remain `@browsermcp/*` to keep the small
 patch easy to compare and maintain. The modified server package is private to
 prevent accidental publication under upstream's npm name. The fork adds no
-runtime dependencies or wire-protocol changes. Its own public extension ID is
-accepted by both server and extension through the shared protocol package.
+runtime dependencies. Native tab muting adds an optional relay capability,
+request and tab-state field while retaining the existing protocol version.
+Its own public extension ID is accepted by both server and extension through
+the shared protocol package.

@@ -271,10 +271,14 @@ class Engine implements CommandEngine {
     };
   }
 
-  /** Holds the lock of the session's current tab (and only it), moving it when a step changed tabs */
-  private async lockTab(session: Session, lock: TabLock) {
+  /** Holds one tab lock: the current tab, or an explicit native-operation target. Never holds both. */
+  private async lockTab(
+    session: Session,
+    lock: TabLock,
+    explicitTabId?: number,
+  ) {
     for (;;) {
-      const tabId = this.currentTab(session);
+      const tabId = explicitTabId ?? this.currentTab(session);
       if (tabId === lock.tabId) return;
       lock.release?.();
       lock.release = null;
@@ -282,7 +286,8 @@ class Engine implements CommandEngine {
       if (tabId === null) return;
       lock.release = await this.acquire(`tab:${tabId}`);
       // The tab may have closed while this call waited
-      if (this.currentTab(session) === tabId) return;
+      if (explicitTabId !== undefined || this.currentTab(session) === tabId)
+        return;
     }
   }
 
@@ -304,9 +309,11 @@ class Engine implements CommandEngine {
     session.openedTabs = [];
     const out: string[] = [];
     const images: ImageContent[] = [];
-    await this.lockTab(session, tabLock);
-    const start = await this.pageInfo(session);
+    const firstIsNativeMute = isNativeMute(lines[0]!);
+    if (!firstIsNativeMute) await this.lockTab(session, tabLock);
+    const start = firstIsNativeMute ? null : await this.pageInfo(session);
     let failed = false;
+    let lastWasNativeMute = false;
     let stoppedBy: string | null = null;
     /** The last step's `→ <url>` note, dropped when the trailer says the same */
     let urlNote: { line: number; note: string; url: string } | null = null;
@@ -364,10 +371,29 @@ class Engine implements CommandEngine {
       const printed: PrintedEntry[] = [];
       const { def, args, echo } = line;
       const name = def.name;
+      const nativeMute = isNativeMute(line);
+      lastWasNativeMute = nativeMute;
       try {
-        await this.lockTab(session, tabLock);
-        let tabId = this.currentTab(session);
-        let state = tabId === null ? undefined : this.states.get(tabId);
+        // A direct mute of another tab must serialize with that target's work,
+        // not merely with this session's current tab. lockTab releases the old
+        // lock before acquiring the new one, avoiding opposite-tab deadlocks.
+        const explicitMuteTarget =
+          nativeMute && args.positional[1]
+            ? Number(args.positional[1].text)
+            : undefined;
+        const effectiveMuteTarget =
+          Number.isSafeInteger(explicitMuteTarget) && explicitMuteTarget! > 0
+            ? explicitMuteTarget
+            : undefined;
+        await this.lockTab(session, tabLock, effectiveMuteTarget);
+        let tabId = nativeMute
+          ? (effectiveMuteTarget ?? this.currentTab(session))
+          : this.currentTab(session);
+        // Native audio state is independent of page execution. In particular,
+        // do not finish or poll an unrelated current tab's abandoned operation
+        // while holding the explicit target's lock.
+        let state =
+          nativeMute || tabId === null ? undefined : this.states.get(tabId);
         // The step a dialog interrupted, once the user answered the dialog in Chrome
         if (state?.abandoned && !state.dialog) await state.finishAbandoned();
         const whileDialog =
@@ -379,11 +405,14 @@ class Engine implements CommandEngine {
             `${dialogLabel(state.dialog)} is open. Answer it with \`dialog accept\` or \`dialog dismiss\` first`,
           );
         }
-        const before = tabId === null ? null : await this.quickInfo(tabId);
+        const before =
+          nativeMute || tabId === null ? null : await this.quickInfo(tabId);
         const errorsBefore = state?.errorCount ?? 0;
         // Windows each tab opened that weren't reported before this step, so the step waits only for its own
         const unreportedBefore = new Map(
-          [...this.states.values()].map((s) => [s, s.unreportedOpens]),
+          nativeMute
+            ? []
+            : [...this.states.values()].map((s) => [s, s.unreportedOpens]),
         );
         const ctx = this.stepContext(session, args, printed, notes, images);
         const dialog = await this.runStep(
@@ -398,9 +427,11 @@ class Engine implements CommandEngine {
                 })
             : def.run,
           stepTimeout(def, args),
+          !nativeMute,
         );
-        tabId = this.currentTab(session);
-        const after = tabId === null ? null : await this.quickInfo(tabId);
+        if (!nativeMute) tabId = this.currentTab(session);
+        const after =
+          nativeMute || tabId === null ? null : await this.quickInfo(tabId);
         if (
           !def.navigates &&
           before &&
@@ -415,14 +446,15 @@ class Engine implements CommandEngine {
             url: after.url,
           };
         }
-        const afterState = tabId === null ? undefined : this.states.get(tabId);
+        const afterState =
+          nativeMute || tabId === null ? undefined : this.states.get(tabId);
         if (afterState) {
           await this.waitForOpenedTabs(
             afterState,
             unreportedBefore.get(afterState) ?? 0,
           );
         }
-        for (const opened of session.openedTabs.splice(0)) {
+        for (const opened of nativeMute ? [] : session.openedTabs.splice(0)) {
           notes.push(await this.openedNote(opened.tabId, opened.url));
         }
         state ??= afterState;
@@ -466,7 +498,7 @@ class Engine implements CommandEngine {
       }
     }
 
-    const end = await this.pageInfo(session);
+    const end = lastWasNativeMute ? null : await this.pageInfo(session);
     if (
       end &&
       (failed ||
@@ -507,6 +539,7 @@ class Engine implements CommandEngine {
     ctx: StepContext,
     run: (ctx: StepContext) => Promise<void>,
     timeoutMs: number,
+    observeDialogs = true,
   ): Promise<Dialog | null> {
     let stop = false;
     let timer: NodeJS.Timeout | undefined;
@@ -516,15 +549,17 @@ class Engine implements CommandEngine {
         const current = this.currentTab(session);
         return current === null ? null : this.states.get(current)?.dialog;
       };
-      const existing = openDialog();
-      const dialogOpened = (async () => {
-        while (!stop) {
-          const dialog = openDialog();
-          if (dialog && dialog !== existing) return dialog;
-          await sleep(50);
-        }
-        return null;
-      })();
+      const existing = observeDialogs ? openDialog() : null;
+      const dialogOpened = observeDialogs
+        ? (async () => {
+            while (!stop) {
+              const dialog = openDialog();
+              if (dialog && dialog !== existing) return dialog;
+              await sleep(50);
+            }
+            return null;
+          })()
+        : null;
       const step = run(ctx).then(() => null);
       // The race below reports its rejection; this keeps an abandoned step's later one from going unhandled
       step.catch(() => {});
@@ -541,7 +576,7 @@ class Engine implements CommandEngine {
       });
       const winner = await Promise.race([
         step,
-        dialogOpened.then((d) => d ?? step),
+        ...(dialogOpened ? [dialogOpened.then((d) => d ?? step)] : []),
         deadline,
       ]);
       if (winner) {
@@ -553,7 +588,7 @@ class Engine implements CommandEngine {
     } finally {
       stop = true;
       clearTimeout(timer);
-      if (tabId !== null) {
+      if (observeDialogs && tabId !== null) {
         const state = this.states.get(tabId);
         if (state) state.lastUsed = Date.now();
       }
@@ -637,7 +672,7 @@ class Engine implements CommandEngine {
           if (!tab) {
             throw new StepError(`There's no tab ${tabId}. Run \`tab list\``);
           }
-          if (tab.appId !== session.app.id && !tab.pinned) {
+          if (tab.appId !== session.app.id && (!tab.pinned || tab.appId)) {
             await this.backend.groupTab(tabId, session.app);
           }
           this.adopt(session, tabId, false);
@@ -653,6 +688,27 @@ class Engine implements CommandEngine {
           await this.releaseTab(id);
           await this.backend.closeTab(id);
           for (const other of this.sessions.values()) this.forget(other, id);
+        },
+        setMuted: async (muted, tabId) => {
+          const id = tabId ?? this.currentTab(session);
+          if (id === null)
+            throw new StepError(
+              "There's no current tab. Run `tab select <id>` or specify a tab ID",
+            );
+          const tab = await this.backend.findTab(id);
+          if (!tab)
+            throw new StepError(`There's no tab ${id}. Run \`tab list\``);
+          if (tab.appId && tab.appId !== session.app.id) {
+            throw new StepError(
+              `Tab ${id} belongs to another AI app. Run \`tab select ${id}\` first to adopt it`,
+            );
+          }
+          const actual = await this.backend.setTabMuted(id, muted);
+          if (actual !== muted)
+            throw new StepError(
+              `The browser did not confirm tab ${id} ${muted ? "muted" : "unmuted"}; state is uncertain`,
+            );
+          return { tabId: id, muted: actual };
         },
       },
       browsers: {
@@ -817,6 +873,7 @@ class Engine implements CommandEngine {
       const marks = [
         session.tabs.has(tab.tabId) ? "yours" : undefined,
         tab.active ? "active" : undefined,
+        tab.muted === true ? "muted" : undefined,
       ].filter(Boolean);
       const browser = labels ? ` [${labels.get(tab.browser)}]` : "";
       return `${tab.tabId === current ? "*" : " "} ${tab.tabId}${browser} ${JSON.stringify(truncate(tab.title, 80))} — ${truncate(tab.url, 120)}${marks.length ? ` (${marks.join(", ")})` : ""}`;
@@ -990,6 +1047,14 @@ type CheckedLine = CommandLine & {
   args: ParsedArgs;
   echo: string;
 };
+
+/** Native tab audio changes need no Page, dialog or navigation bookkeeping. */
+function isNativeMute(line: CheckedLine): boolean {
+  return (
+    line.def.name === "tab" &&
+    ["mute", "unmute"].includes(line.args.positional[0]?.text ?? "")
+  );
+}
 
 /** Checks what a line can get wrong without a page (the command, its capability, quoting, flags, the number of arguments). Returns the line's `✗` line when it fails */
 function checkLine(

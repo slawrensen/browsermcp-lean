@@ -1,7 +1,7 @@
 {
   "name": "@browsermcp/extension",
-  "version": "2.2.3",
-  "description": "Browser MCP's extension for Chrome and other Chromium browsers, built from source",
+  "version": "2.2.4",
+  "description": "Browser MCP Lean's extension with native per-tab audio control",
   "license": "Apache-2.0",
   "type": "module",
   "private": true,

@@ -607,6 +607,39 @@ export class RelayBackend implements BrowserBackend {
     await connection.request("activateTab", { tabId: tab });
   }
 
+  async setTabMuted(tabId: number, muted: boolean): Promise<boolean> {
+    if (typeof muted !== "boolean") throw new Error("muted must be a boolean");
+    const { tabId: tab, connection } = await this.usableTab(tabId);
+    const update =
+      "Native tab muting requires the updated Browser MCP Lean extension. Update or reload the extension and reconnect";
+    if (!connection.hello.capabilities?.includes("tabMute"))
+      throw new Error(update);
+    let result: unknown;
+    try {
+      result = await connection.request("setTabMuted", { tabId: tab, muted });
+    } catch (error) {
+      if (
+        /Unknown request.*setTabMuted/i.test(
+          error instanceof Error ? error.message : String(error),
+        )
+      )
+        throw new Error(update);
+      throw error;
+    }
+    if (
+      !result ||
+      typeof result !== "object" ||
+      !("muted" in result) ||
+      typeof result.muted !== "boolean" ||
+      result.muted !== muted
+    ) {
+      throw new Error(
+        `The browser did not confirm tab ${tabId} ${muted ? "muted" : "unmuted"}; state is uncertain. Update or reload the Browser MCP Lean extension`,
+      );
+    }
+    return result.muted;
+  }
+
   async groupTab(tabId: number, app: AppInfo | null): Promise<void> {
     const { tabId: tab, connection } = await this.usableTab(tabId);
     await connection.request("groupTab", { tabId: tab, app });

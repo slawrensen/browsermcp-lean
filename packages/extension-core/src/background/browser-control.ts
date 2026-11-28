@@ -63,7 +63,14 @@ export const WATCHDOG_ALARM = "browser-control-watchdog";
 const STATE_DEBOUNCE_MS = 100;
 
 /** The `onUpdated` changes that change what `state` reports */
-const STATE_CHANGES = ["url", "title", "pinned", "groupId", "discarded"];
+const STATE_CHANGES = [
+  "url",
+  "title",
+  "pinned",
+  "groupId",
+  "discarded",
+  "mutedInfo",
+];
 
 /** The daemon on the other end, once it proved its key */
 /** `code`: the six-digit pairing code for this connection, for a key the user didn't allow when it connected */
@@ -147,7 +154,7 @@ export class BrowserControl {
           extensionVersion: browser.runtime.getManifest().version,
           browser: getBrowserInfo(),
           browserId,
-          capabilities: ["popupWindows", "tabOpened", "tabGroups"],
+          capabilities: ["popupWindows", "tabOpened", "tabGroups", "tabMute"],
           challenge,
           // Nothing about the user (tabs, the browser's name, focus) until the daemon proves a key they allowed (`onWelcome`, which sends `state` at once)
           state: { tabs: [], paused, pairing: "pending" },
@@ -349,10 +356,33 @@ export class BrowserControl {
         await focusTab(tab);
         return;
       }
+      case "setTabMuted": {
+        const { tabId, muted } = request.params;
+        if (typeof muted !== "boolean") {
+          throw new Error("Tab muted state must be a boolean");
+        }
+        await this.#requireExposedTab(tabId);
+        // Stop or a disconnect may have happened during the exposure lookup.
+        if (await pausedItem.getValue()) {
+          throw new Error(PAUSED_MESSAGE);
+        }
+        if (this.#daemon !== daemon) {
+          throw new Error("This Browser MCP server is no longer connected");
+        }
+        const updated = await browser.tabs.update(tabId, { muted });
+        const mutedInfo =
+          updated?.mutedInfo ?? (await browser.tabs.get(tabId)).mutedInfo;
+        await this.#sendState();
+        if (mutedInfo?.muted !== muted) {
+          throw new Error(`Couldn't verify the muted state of tab ${tabId}`);
+        }
+        return { muted: mutedInfo.muted };
+      }
       case "groupTab":
         await this.#requireExposedTab(request.params.tabId);
         await groupTab(request.params.tabId, request.params.app);
-        this.#scheduleState();
+        // A following command may check ownership as soon as this RPC returns.
+        await this.#sendState();
         return;
     }
     throw new Error(
@@ -654,6 +684,7 @@ export class BrowserControl {
           title: tab.title ?? "",
           active: tab.active,
           pinned: tab.pinned,
+          ...(tab.mutedInfo && { muted: tab.mutedInfo.muted }),
           ...(groups.tabApps[tab.id!] && { appId: groups.tabApps[tab.id!] }),
           attached: this.debugger.isAttached(tab.id!),
         })),

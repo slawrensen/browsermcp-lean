@@ -167,6 +167,7 @@ describe("deterministic capture races", () => {
         browserOf: () => undefined,
         select: unused,
         close: unused,
+        setMuted: unused,
       },
       browsers: {
         several: () => false,

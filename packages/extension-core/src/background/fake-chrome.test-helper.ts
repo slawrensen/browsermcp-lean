@@ -29,6 +29,7 @@ type FakeTab = {
   incognito: boolean;
   discarded: boolean;
   groupId: number;
+  mutedInfo?: Browser.tabs.MutedInfo;
   pendingUrl?: string;
   openerTabId?: number;
 };
@@ -194,10 +195,18 @@ export function installFakeChrome() {
       await fakeBrowser.tabs.onCreated.trigger(toTab(tab));
       return toTab(tab);
     },
-    update: async (tabId: number, update: Partial<FakeTab>) => {
+    update: async (
+      tabId: number,
+      update: Partial<FakeTab> & { muted?: boolean },
+    ) => {
       const tab = tabs.get(tabId)!;
-      Object.assign(tab, update);
-      await onTabUpdated.trigger(tabId, update, toTab(tab));
+      const { muted, ...properties } = update;
+      const change = {
+        ...properties,
+        ...(muted !== undefined && { mutedInfo: { muted } }),
+      };
+      Object.assign(tab, change);
+      await onTabUpdated.trigger(tabId, change, toTab(tab));
       return toTab(tab);
     },
     remove: async (tabId: number) => {
@@ -272,6 +281,7 @@ export function installFakeChrome() {
       incognito: tab.incognito ?? false,
       discarded: tab.discarded ?? false,
       groupId: tab.groupId ?? -1,
+      mutedInfo: tab.mutedInfo ?? { muted: false },
       ...(tab.pendingUrl !== undefined && { pendingUrl: tab.pendingUrl }),
       ...(tab.openerTabId !== undefined && { openerTabId: tab.openerTabId }),
     };

@@ -287,6 +287,7 @@ describe("the tabs the extension reports", () => {
         title: "Example",
         active: false,
         pinned: false,
+        muted: false,
         attached: false,
       },
       expect.objectContaining({ tabId: 6, pinned: true, active: true }),
@@ -304,6 +305,255 @@ describe("the tabs the extension reports", () => {
 
     await request(ws, { method: "attach", params: { tabId: 2 } });
     expect(chrome.attached.has(2)).toBe(true);
+  });
+});
+
+describe("native tab muting", () => {
+  // WXT's fake exposes callback overloads last; use the promise overloads here.
+  const tabs = fakeBrowser.tabs as unknown as {
+    get(tabId: number): Promise<Browser.tabs.Tab>;
+    update(
+      tabId: number,
+      properties: { muted: boolean },
+    ): Promise<Browser.tabs.Tab | undefined>;
+  };
+
+  it("mutes and unmutes idempotently, reports verified state, and leaves focus, groups and debugger alone", async () => {
+    chrome.addTab({ id: 1, active: false });
+    chrome.addTab({ id: 2, active: true });
+    const { ws } = await startPaired(await createDaemonKey());
+    const update = vi.spyOn(fakeBrowser.tabs, "update");
+    const focus = vi.spyOn(fakeBrowser.windows, "update");
+    const group = vi.spyOn(fakeBrowser.tabs, "group");
+    expect(ws.messages("hello")[0].capabilities).toContain("tabMute");
+
+    for (const muted of [true, true, false, false]) {
+      expect(
+        await request(ws, {
+          method: "setTabMuted",
+          params: { tabId: 1, muted },
+        }),
+      ).toMatchObject({ result: { muted } });
+      expect(update).toHaveBeenLastCalledWith(1, { muted });
+      expect(chrome.tabs.get(1)?.mutedInfo?.muted).toBe(muted);
+      // Native state is sent before the successful request response.
+      expect((await latestState(ws)).tabs).toContainEqual(
+        expect.objectContaining({ tabId: 1, muted }),
+      );
+    }
+    expect(update).toHaveBeenCalledTimes(4);
+    expect(chrome.tabs.get(1)?.active).toBe(false);
+    expect(chrome.tabs.get(2)?.active).toBe(true);
+    expect(chrome.tabs.get(2)?.mutedInfo?.muted).toBe(false);
+    expect(focus).not.toHaveBeenCalled();
+    expect(group).not.toHaveBeenCalled();
+    expect(chrome.debugger.attach).not.toHaveBeenCalled();
+    expect(chrome.debugger.sendCommand).not.toHaveBeenCalled();
+  });
+
+  it("rejects both operations until the daemon is paired", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws } = await start();
+    await welcome(ws, await createDaemonKey());
+    const update = vi.spyOn(fakeBrowser.tabs, "update");
+    for (const muted of [true, false]) {
+      expect(
+        (
+          await request(ws, {
+            method: "setTabMuted",
+            params: { tabId: 1, muted },
+          })
+        ).error,
+      ).toContain("Click Allow");
+    }
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("refuses hidden, discarded, incognito, popup and missing tabs", async () => {
+    chrome.addTab({ id: 1, url: "chrome://settings/" });
+    chrome.addTab({ id: 2, incognito: true });
+    chrome.addTab({ id: 3, discarded: true });
+    chrome.addTab({ id: 4, url: "https://chromewebstore.google.com/" });
+    chrome.addTab({ id: 5, windowId: chrome.addPopupWindow() });
+    const { ws } = await startPaired(await createDaemonKey());
+    const update = vi.spyOn(fakeBrowser.tabs, "update");
+    for (const tabId of [1, 2, 3, 4, 5, 999]) {
+      expect(
+        (
+          await request(ws, {
+            method: "setTabMuted",
+            params: { tabId, muted: true },
+          })
+        ).error,
+      ).toMatch(/can't use|doesn't exist/);
+    }
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("refuses mute and unmute while stopped without undoing an earlier mute", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws, control } = await startPaired(await createDaemonKey());
+    await request(ws, {
+      method: "setTabMuted",
+      params: { tabId: 1, muted: true },
+    });
+    await control.stop();
+    const update = vi.spyOn(fakeBrowser.tabs, "update");
+    for (const muted of [true, false]) {
+      expect(
+        (
+          await request(ws, {
+            method: "setTabMuted",
+            params: { tabId: 1, muted },
+          })
+        ).error,
+      ).toBe(PAUSED_MESSAGE);
+    }
+    expect(update).not.toHaveBeenCalled();
+    expect(chrome.tabs.get(1)?.mutedInfo?.muted).toBe(true);
+    await control.resume();
+    expect(
+      await request(ws, {
+        method: "setTabMuted",
+        params: { tabId: 1, muted: false },
+      }),
+    ).toMatchObject({ result: { muted: false } });
+  });
+
+  it("rechecks Stop after the asynchronous exposure lookup", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws, control } = await startPaired(await createDaemonKey());
+    const originalGet = fakeBrowser.tabs.get;
+    let release!: () => void;
+    const blocked = new Promise<void>((resolve) => (release = resolve));
+    const get = vi
+      .spyOn(fakeBrowser.tabs, "get")
+      .mockImplementationOnce(async (tabId) => {
+        await blocked;
+        return originalGet(tabId);
+      });
+    const update = vi.spyOn(fakeBrowser.tabs, "update");
+    const pending = request(ws, {
+      method: "setTabMuted",
+      params: { tabId: 1, muted: true },
+    });
+    await vi.waitFor(() => expect(get).toHaveBeenCalledOnce());
+    await control.stop();
+    release();
+    expect((await pending).error).toBe(PAUSED_MESSAGE);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("rejects nonboolean wire values instead of coercing them", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws } = await startPaired(await createDaemonKey());
+    const update = vi.spyOn(fakeBrowser.tabs, "update");
+    expect(
+      (
+        await request(ws, {
+          method: "setTabMuted",
+          params: { tabId: 1, muted: "false" },
+        } as unknown as ExtensionRequest)
+      ).error,
+    ).toMatch(/boolean/);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("propagates a rejected native update without a success result", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws } = await startPaired(await createDaemonKey());
+    vi.spyOn(fakeBrowser.tabs, "update").mockRejectedValueOnce(
+      new Error("Tabs cannot be edited right now"),
+    );
+    const response = await request(ws, {
+      method: "setTabMuted",
+      params: { tabId: 1, muted: true },
+    });
+    expect(response.error).toBe("Tabs cannot be edited right now");
+    expect(response).not.toHaveProperty("result");
+    expect(chrome.tabs.get(1)?.mutedInfo?.muted).toBe(false);
+  });
+
+  it("rejects a native result that does not match the requested mute", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws } = await startPaired(await createDaemonKey());
+    vi.spyOn(tabs, "update").mockResolvedValueOnce(
+      await fakeBrowser.tabs.get(1),
+    );
+    const response = await request(ws, {
+      method: "setTabMuted",
+      params: { tabId: 1, muted: true },
+    });
+    expect(response.error).toMatch(/Couldn't verify/);
+    expect(response).not.toHaveProperty("result");
+    expect((await latestState(ws)).tabs).toContainEqual(
+      expect.objectContaining({ tabId: 1, muted: false }),
+    );
+  });
+
+  it("reads native state when tabs.update returns no tab", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws } = await startPaired(await createDaemonKey());
+    const nativeUpdate = tabs.update;
+    vi.spyOn(tabs, "update").mockImplementationOnce(async (tabId, update) => {
+      await nativeUpdate(tabId, update);
+      return undefined;
+    });
+    expect(
+      await request(ws, {
+        method: "setTabMuted",
+        params: { tabId: 1, muted: true },
+      }),
+    ).toMatchObject({ result: { muted: true } });
+  });
+
+  it("propagates a failed native readback", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws } = await startPaired(await createDaemonKey());
+    const tab = await fakeBrowser.tabs.get(1);
+    vi.spyOn(tabs, "get")
+      .mockResolvedValueOnce(tab)
+      .mockRejectedValueOnce(new Error("Tab closed before readback"));
+    vi.spyOn(tabs, "update").mockResolvedValueOnce(undefined);
+    const response = await request(ws, {
+      method: "setTabMuted",
+      params: { tabId: 1, muted: true },
+    });
+    expect(response.error).toBe("Tab closed before readback");
+    expect(response).not.toHaveProperty("result");
+  });
+
+  it("does not invent mute state when the native browser omits it", async () => {
+    chrome.addTab({ id: 1 });
+    delete chrome.tabs.get(1)!.mutedInfo;
+    const { ws } = await startPaired(await createDaemonKey());
+    expect((await latestState(ws)).tabs[0]).not.toHaveProperty("muted");
+    vi.spyOn(tabs, "update").mockResolvedValueOnce(
+      await fakeBrowser.tabs.get(1),
+    );
+    const response = await request(ws, {
+      method: "setTabMuted",
+      params: { tabId: 1, muted: false },
+    });
+    expect(response.error).toMatch(/Couldn't verify/);
+    expect(response).not.toHaveProperty("result");
+  });
+
+  it("reports external native mute changes without issuing an update", async () => {
+    chrome.addTab({ id: 1 });
+    const { ws } = await startPaired(await createDaemonKey());
+    const update = vi.spyOn(fakeBrowser.tabs, "update");
+    for (const muted of [true, false]) {
+      await chrome.updateTab(1, { mutedInfo: { muted, reason: "user" } });
+      await vi.waitFor(async () =>
+        expect((await latestState(ws)).tabs[0]).toMatchObject({
+          tabId: 1,
+          muted,
+        }),
+      );
+    }
+    expect(update).not.toHaveBeenCalled();
+    expect(chrome.debugger.attach).not.toHaveBeenCalled();
   });
 });
 
@@ -978,6 +1228,47 @@ describe("Android Chromium browsers (BrowserMCP/mcp#223)", () => {
 });
 
 describe("tab groups", () => {
+  it("reports reassigned ownership before the groupTab response so the next command sees it", async () => {
+    chrome.addTab({ id: 1 });
+    chrome.addTab({ id: 2, pinned: true });
+    const { ws } = await startPaired(await createDaemonKey());
+    const oldApp = { id: "old-app", name: "Old app" };
+    const newApp = { id: "new-app", name: "New app" };
+    for (const tabId of [1, 2]) {
+      await request(ws, {
+        method: "groupTab",
+        params: { tabId, app: oldApp },
+      });
+    }
+    await vi.waitFor(async () =>
+      expect(
+        (await latestState(ws)).tabs.every((tab) => tab.appId === oldApp.id),
+      ).toBe(true),
+    );
+
+    for (const tabId of [1, 2]) {
+      const response = await request(ws, {
+        method: "groupTab",
+        params: { tabId, app: newApp },
+      });
+      expect(response.error).toBeUndefined();
+      const stateMessage = ws
+        .messages("event")
+        .find(
+          ({ event }) =>
+            event.type === "state" &&
+            event.data.tabs.some(
+              (tab) => tab.tabId === tabId && tab.appId === newApp.id,
+            ),
+        );
+      expect(stateMessage).toBeDefined();
+      expect(ws.sent.indexOf(stateMessage)).toBeLessThan(
+        ws.sent.indexOf(response),
+      );
+    }
+    expect(chrome.tabs.get(2)?.pinned).toBe(true);
+  });
+
   it("opens agents' tabs in the background in a named group per app, each app in its own color", async () => {
     chrome.addTab({ id: 1, active: true });
     const { ws } = await startPaired(await createDaemonKey());
