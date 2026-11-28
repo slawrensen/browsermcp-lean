@@ -4,7 +4,7 @@
 export const READ_CAP = 6_000;
 /** `--max` can raise a read's cap up to this (`--max all`), a little under the response's cap so one such read fits whole with its status lines */
 export const READ_CAP_MAX = 75_000;
-/** Cap for a whole response. Claude Code refuses MCP results over 25K tokens, and snapshots run about 3 characters per token */
+/** Cap across all response text in UTF-16 units, not a tokenizer or image budget. */
 export const RESPONSE_CAP = 80_000;
 /** Images per response (screenshots); more are left out with a note */
 export const MAX_IMAGES = 3;

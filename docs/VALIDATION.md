@@ -38,7 +38,32 @@ build and the upstream extension smoke test. It uses Playwright's pinned
 Chromium by default; `PLAYWRIGHT_CHROMIUM_EXECUTABLE` is an explicit test-only
 override for developers, never a production setting.
 
-Final CI result: pending the initial fork run.
+The initial [full CI run](https://github.com/slawrensen/browsermcp-lean/actions/runs/46196965050)
+passed at commit `3bbd2cae7d3fda98696a4607692b0d78529eddaa`:
+
+| Gate                                     | Result                                          |
+| ---------------------------------------- | ----------------------------------------------- |
+| Lint, formatting, all package typechecks | Passed                                          |
+| MCP suite                                | 227 passed; 7 opt-in headed experiments skipped |
+| Extension core                           | 101 passed                                      |
+| Extension identity                       | 1 passed                                        |
+| Total tests                              | 329 passed; 7 skipped                           |
+| Production build                         | Passed                                          |
+| Complete extension smoke suite           | 20/20 passed                                    |
+
+The seven upstream experiments require `BROWSER_MCP_HEADED_TESTS=1`; they are
+not newly skipped fork regressions. CI used Chrome for Testing **158.0.8127.18**,
+Playwright **1.65.0**, Node **24.22.3**, Linux x64. The previously blocked real
+browser delta and benchmark tests all ran successfully there.
+
+The [benchmark artifact](https://github.com/slawrensen/browsermcp-lean/actions/runs/46196965050/artifacts/15284286963)
+was downloaded and its ZIP SHA-256 verified as
+`704e8d991356c5a8a2062b18df2730168020e7732c078b1b0d504017c71919a0`.
+Its JSON is preserved in [controlled-observations.json](benchmarks/controlled-observations.json).
+
+A final follow-up closes the remaining `get url`, `get title`, `get attr`, and
+unmatched `find` read-budget gaps and adds one browser regression. Its fresh CI
+result will be appended here before delivery.
 
 ## Meaningful regression coverage
 

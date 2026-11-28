@@ -171,17 +171,26 @@ recovery explicit.
 
 ## What the measurements mean
 
-The [synthetic benchmark](docs/benchmarks/synthetic-observations.json) uses a
-fixed accessibility-tree fixture. Ten repeated observations cost **208,960**
-payload UTF-16 units as full snapshots and **21,352** as one full baseline plus
-nine unchanged replies: **89.78% less payload text for that fixture**. A
-single-status change costs 147 units as a delta versus 20,899 as full text.
-Full refresh and fallback add a small metadata overhead.
+The [real-browser benchmark](docs/benchmarks/controlled-observations.json) ran
+on Chrome for Testing 158.0.8127.18 with an 80-row inventory fixture. It counts
+complete MCP text responses, including command acknowledgements and metadata:
 
-These are controlled payload measurements, not model-token counts or proof of
-better task success. Real-browser complete-response measurements are generated
-separately by CI. See [validation](docs/VALIDATION.md) for the actual run status
-and environment limitations.
+| Scenario                                               | Full snapshot output | Delta output |
+| ------------------------------------------------------ | -------------------: | -----------: |
+| Ten unchanged observations, including initial baseline |              233,960 |       24,121 |
+| One repeat after a complete baseline                   |               23,396 |           75 |
+| One status paragraph changes                           |               23,399 |          189 |
+| Entire body changes: full fallback                     |               22,509 |       22,559 |
+
+Units are JavaScript UTF-16 code units. Ten unchanged observations use **89.69%
+less response text** for this fixture. The fallback's extra 50 units are visible
+overhead; a first baseline or changed page is not free. Both modes explicitly
+use `--max all` so the comparison covers the same complete view.
+
+The separate [synthetic report](docs/benchmarks/synthetic-observations.json)
+isolates serializer and history behavior without a browser. Neither report
+counts model tokens or establishes better task success. See
+[validation](docs/VALIDATION.md) for CI evidence and the limits of the tests.
 
 ## Development and verification
 

@@ -124,6 +124,32 @@ Page: ${u("/dialogs")} — "Dialogs"`);
     expect(small.length).toBeLessThan(500);
   });
 
+  it("caps large metadata reads and unmatched find queries with their requested budget", async () => {
+    const s = session();
+    await h.run(s, `goto ${u("/misc")}`);
+    await h.run(
+      s,
+      `eval "() => { document.title = 'T'.repeat(20000); document.body.setAttribute('data-large', 'A'.repeat(20000)); history.replaceState(null, '', '?long=' + 'U'.repeat(20000)); }"`,
+    );
+    for (const command of [
+      "get attr data-large body",
+      "get title",
+      "get url",
+    ]) {
+      const result = await h.call(s, `${command} --max 200`);
+      expect(result.isError, result.text).toBe(false);
+      expect(result.text.length).toBeLessThan(300);
+      expect(result.text).toContain("cut");
+    }
+    const noMatch = await h.call(
+      s,
+      `find "${"needle".repeat(1000)}" --max 200`,
+    );
+    expect(noMatch.isError, noMatch.text).toBe(false);
+    expect(noMatch.text.length).toBeLessThan(600);
+    expect(noMatch.text).toContain("cut");
+  });
+
   it("notes new console errors once", async () => {
     const s = session();
     await h.run(s, `goto ${u("/errors")}`);

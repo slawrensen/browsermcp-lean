@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "benchmark": "browsermcp-lean-controlled-observations-v1",
+  "scope": "Deterministic browser fixture output, no LLM calls or task-success evaluation",
+  "units": {
+    "utf16CodeUnits": "JavaScript string.length, not Unicode code points or model tokens",
+    "utf8Bytes": "Buffer.byteLength(text, 'utf8')",
+    "includes": "Complete returned MCP text, including command acknowledgments and delta metadata",
+    "excludes": "Input/tool-schema tokens, MCP JSON framing, setup/navigation responses, browser transport, elapsed-time claims"
+  },
+  "fixture": {
+    "sha256": "d9ed76076ac2d3165ff859dc837802aa34e41948032f6efc84dd7676e04b248b",
+    "rows": 80,
+    "externalResources": false,
+    "repeatedObservations": 10,
+    "readLimit": 75000
+  },
+  "runtime": {
+    "package": "@browsermcp/mcp",
+    "packageVersion": "2.5.0-lean.1",
+    "playwright": "1.65.0",
+    "node": "v24.22.3",
+    "browser": "158.0.8127.18",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "scenarios": {
+    "unchanged": {
+      "normalCommand": "snapshot --max all",
+      "deltaCommand": "snapshot --delta --max all",
+      "normal": {
+        "responses": [
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          },
+          {
+            "utf16CodeUnits": 23396,
+            "utf8Bytes": 23405,
+            "sha256": "a77d1d3ecb47f0e0e6d05b54faa0da60951d195401e80c5f63c5f06555ba8549"
+          }
+        ],
+        "totalUtf16CodeUnits": 233960,
+        "totalUtf8Bytes": 234050
+      },
+      "delta": {
+        "responses": [
+          {
+            "utf16CodeUnits": 23446,
+            "utf8Bytes": 23455,
+            "sha256": "fbb48a91e723b6de3efc5a3c550a35e07d0ae597de84b3bc551ab33591a6e287"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          },
+          {
+            "utf16CodeUnits": 75,
+            "utf8Bytes": 77,
+            "sha256": "76db22e36844b52798a2d285219712669a253cb982d4d1e11476100eeb0ba540"
+          }
+        ],
+        "totalUtf16CodeUnits": 24121,
+        "totalUtf8Bytes": 24148
+      },
+      "utf16CodeUnitReductionPercent": 89.69011796888357,
+      "utf8ByteReductionPercent": 89.68254646443069
+    },
+    "smallChange": {
+      "description": "One status paragraph changes; all other DOM nodes survive",
+      "normal": {
+        "utf16CodeUnits": 23399,
+        "utf8Bytes": 23408,
+        "sha256": "b5bad327daf97da457bab48a99fac1ad39f8235ff592bc5924365da98fff2ed3"
+      },
+      "delta": {
+        "utf16CodeUnits": 189,
+        "utf8Bytes": 191,
+        "sha256": "59653caddf104734b1427fa57034defde46bfda5a5f845e2f7a21b34506f2b85"
+      }
+    },
+    "explicitRefresh": {
+      "description": "Forced full observation after the small change",
+      "output": {
+        "utf16CodeUnits": 23456,
+        "utf8Bytes": 23465,
+        "sha256": "e93c8a8b8a7a9bc0384272aea2dda5c113c588650da7529fc62bc580b2d8446a"
+      }
+    },
+    "largeChangeFallback": {
+      "description": "Entire body replaced with an incident-review table",
+      "normal": {
+        "utf16CodeUnits": 22509,
+        "utf8Bytes": 22511,
+        "sha256": "848d33833ce44c2fad3023538ad185e183c681678ed016f1e19139323eb4454c"
+      },
+      "fallback": {
+        "utf16CodeUnits": 22559,
+        "utf8Bytes": 22561,
+        "sha256": "d055af6a270ae835ece2c595fe964468b85c1308980d1c53f9ae39f22bf4d44c"
+      }
+    }
+  },
+  "limitations": [
+    "This fixture does not estimate general-web completion rates, latency, or model-token savings.",
+    "Normal snapshots are this fork's ordinary snapshot path after its text-normalization fix, not the old serialization bug.",
+    "Repeated unchanged observations intentionally favor deltas; a full baseline and explicit refresh incur metadata overhead.",
+    "Accessibility output and identifiers depend on the recorded browser and Playwright version."
+  ]
+}

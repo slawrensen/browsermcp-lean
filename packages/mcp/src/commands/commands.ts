@@ -1001,13 +1001,13 @@ export const COMMANDS: CommandDef[] = [
       const query = positional(ctx.args, 0, '"<text>"');
       const matches = find(await takeSnapshot(page), query);
       ctx.print(
-        matches.length
-          ? cap(
-              matches.join("\n"),
-              readCap(ctx.args.flags.max),
-              "use more specific text",
-            )
-          : `No matches for ${JSON.stringify(query)}`,
+        cap(
+          matches.length
+            ? matches.join("\n")
+            : `No matches for ${JSON.stringify(query)}`,
+          readCap(ctx.args.flags.max),
+          "use more specific text",
+        ),
       );
     },
   },
@@ -1027,8 +1027,8 @@ export const COMMANDS: CommandDef[] = [
         "text, value, count, attr, url or title",
       );
       const max = readCap(ctx.args.flags.max);
-      if (what === "url") return ctx.print(page.url());
-      if (what === "title") return ctx.print(await page.title());
+      if (what === "url") return ctx.print(cap(page.url(), max));
+      if (what === "title") return ctx.print(cap(await page.title(), max));
       if (what === "count") {
         return ctx.print(
           String(await toLocator(page, target(ctx.args, 1)).count()),
@@ -1040,7 +1040,7 @@ export const COMMANDS: CommandDef[] = [
         const value = await locator.getAttribute(name, {
           timeout: ACTION_TIMEOUT_MS,
         });
-        return ctx.print(value ?? "(none)");
+        return ctx.print(cap(value ?? "(none)", max));
       }
       if (what === "value") {
         const locator = await resolveOne(page, target(ctx.args, 1));
