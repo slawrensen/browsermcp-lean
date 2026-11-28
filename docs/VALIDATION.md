@@ -19,8 +19,8 @@ lines, and records the browser version and fixture hash.
 ## Local environment
 
 - Node 24.22.3; pnpm 12.9.1; dependencies installed from the committed lockfile.
-- Pure snapshot, output-budget and deterministic capture-race regressions run
-  locally. Their final counts are recorded below after integration.
+- Pure snapshot, output-budget and deterministic capture-race regressions ran
+  locally. The complete CI counts are recorded below.
 - Extension and server compile locally.
 - Playwright's pinned Chromium download was unavailable here (HTTP 403).
 - An official signed Debian Chromium 156 package was downloaded and extracted;
@@ -38,16 +38,16 @@ build and the upstream extension smoke test. It uses Playwright's pinned
 Chromium by default; `PLAYWRIGHT_CHROMIUM_EXECUTABLE` is an explicit test-only
 override for developers, never a production setting.
 
-The initial [full CI run](https://github.com/slawrensen/browsermcp-lean/actions/runs/46196965050)
-passed at commit `3bbd2cae7d3fda98696a4607692b0d78529eddaa`:
+The final [full CI run](https://github.com/slawrensen/browsermcp-lean/actions/runs/46197546110)
+passed at code commit `b72cb209568249d55503470a9aeefa255b5cdb7a`:
 
 | Gate                                     | Result                                          |
 | ---------------------------------------- | ----------------------------------------------- |
 | Lint, formatting, all package typechecks | Passed                                          |
-| MCP suite                                | 227 passed; 7 opt-in headed experiments skipped |
+| MCP suite                                | 228 passed; 7 opt-in headed experiments skipped |
 | Extension core                           | 101 passed                                      |
 | Extension identity                       | 1 passed                                        |
-| Total tests                              | 329 passed; 7 skipped                           |
+| Total tests                              | 330 passed; 7 skipped                           |
 | Production build                         | Passed                                          |
 | Complete extension smoke suite           | 20/20 passed                                    |
 
@@ -56,14 +56,17 @@ not newly skipped fork regressions. CI used Chrome for Testing **158.0.8127.18**
 Playwright **1.65.0**, Node **24.22.3**, Linux x64. The previously blocked real
 browser delta and benchmark tests all ran successfully there.
 
-The [benchmark artifact](https://github.com/slawrensen/browsermcp-lean/actions/runs/46196965050/artifacts/15284286963)
+The [benchmark artifact](https://github.com/slawrensen/browsermcp-lean/actions/runs/46197546110/artifacts/15283773641)
 was downloaded and its ZIP SHA-256 verified as
-`704e8d991356c5a8a2062b18df2730168020e7732c078b1b0d504017c71919a0`.
+`c1e5c1a83bfbcb3e102fadce2f32439bae9d7bd82a788dc573ad27dace9c1da4`.
 Its JSON is preserved in [controlled-observations.json](benchmarks/controlled-observations.json).
 
-A final follow-up closes the remaining `get url`, `get title`, `get attr`, and
-unmatched `find` read-budget gaps and adds one browser regression. Its fresh CI
-result will be appended here before delivery.
+This run includes the final `get url`, `get title`, `get attr`, and unmatched
+`find` read-budget fixes and their browser regression. The preceding
+[CI run](https://github.com/slawrensen/browsermcp-lean/actions/runs/46196965050)
+also passed at commit `3bbd2cae7d3fda98696a4607692b0d78529eddaa`; both runs
+produced byte-identical benchmark JSON. A following documentation-only commit
+records these results without changing the tested code.
 
 ## Meaningful regression coverage
 
@@ -79,7 +82,8 @@ result will be appended here before delivery.
   first fully included observation.
 - Main-frame and iframe navigation during capture are rejected; navigation
   between preparation and delivery prevents baseline adoption.
-- Per-read headers and notices count toward `--max`. Aggregate status, errors,
+- For reads supporting `--max`, headers and notices count toward that cap.
+  Administrative listings and help use the aggregate response cap. Status, errors,
   page trailers and omission notices stay within the 80,000-unit text ceiling.
 - Oversized command batches are rejected before effects; late output from an
   abandoned step cannot commit a baseline.

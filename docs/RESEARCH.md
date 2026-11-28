@@ -1,6 +1,6 @@
 # Research and engineering rationale
 
-**Research date: November 28, 2026.** Baseline: Browser MCP server **2.5.0**, upstream commit [`a51ddc4ee2210b102468a52b114e6f00e5bd206e`](https://github.com/BrowserMCP/mcp/commit/a51ddc4ee2210b102468a52b114e6f00e5bd206e). This document records the evidence and decisions behind a focused fork. Consult [VALIDATION.md](VALIDATION.md) for the final validation status; browser CI was pending when this research note was written.
+**Research date: November 28, 2026.** Baseline: Browser MCP server **2.5.0**, upstream commit [`a51ddc4ee2210b102468a52b114e6f00e5bd206e`](https://github.com/BrowserMCP/mcp/commit/a51ddc4ee2210b102468a52b114e6f00e5bd206e). This document records the evidence and decisions behind a focused fork. The final code passed the full browser CI; [VALIDATION.md](VALIDATION.md) records the tested commit, results, and limitations.
 
 ## Decision
 
@@ -38,7 +38,7 @@ These mechanisms are established engineering patterns. Their availability does n
 
 ### Revision-aware observations
 
-[`snapshot-history.ts`](../packages/mcp/src/commands/snapshot-history.ts) implements `snapshot --delta`; `--full` explicitly refreshes the baseline. A response identifies itself as full, unchanged, delta, or partial. Deltas identify their base revision and contain one exact line splice with one-based positioning. If that splice would be larger than a full response, the implementation sends the full response.
+[`snapshot-history.ts`](../packages/mcp/src/commands/snapshot-history.ts) implements `snapshot --delta`; `--full` explicitly refreshes the baseline. A response identifies itself as full, unchanged, delta, or partial when its metadata fits the requested read cap; an extremely small cap instead returns a short truncation notice. Deltas identify their base revision and contain one exact line splice with one-based positioning. If that splice is not smaller than a full response, the implementation sends the full response.
 
 History belongs to the client session and is separated by page identity, document generation, URL, target, interactive mode, depth, and read cap. Navigation and frame replacement invalidate document identity. Comparing URLs alone would be unsafe because reloading the same URL can replace every actionable reference.
 
@@ -70,7 +70,7 @@ The committed [synthetic report](benchmarks/synthetic-observations.json) uses a 
 
 The unchanged sequence reduces payload characters by **89.78%** in this deliberately favorable fixture. Full refresh and fallback each add 42 characters. The serializer comparison reproduces the old mismatch at the renderer boundary rather than running the upstream server binary. These measurements exclude command acknowledgments, MCP JSON framing, tool schemas, latency, and task success. They are not token counts.
 
-The separate [real-browser benchmark](../packages/mcp/src/commands/lean-benchmark.test.ts) measures complete returned command-engine text and checks exact delta reconstruction, same-label element replacement, same-URL reload, session/filter isolation, and partial-response recovery. Its results must be evaluated separately.
+The separate [real-browser benchmark](../packages/mcp/src/commands/lean-benchmark.test.ts) measures complete returned command-engine text and checks exact delta reconstruction, same-label element replacement, same-URL reload, session/filter isolation, and partial-response recovery. Its [recorded results](benchmarks/controlled-observations.json) show 233,960 versus 24,121 UTF-16 units for ten unchanged observations, including the initial baseline: 89.69% less response text. This compares the fork's ordinary corrected snapshot path against its delta path using the same complete view and `--max all`; it is not an upstream-versus-fork task benchmark. Full fallback costs 50 extra units in this browser fixture. These results include command acknowledgments and must be evaluated separately from the synthetic payload measurements above.
 
 ## Reproduce and interpret validation
 
@@ -86,7 +86,7 @@ BROWSER_MCP_BENCHMARK_PATH="$PWD/test-results/controlled-observations.json" \
 pnpm smoke
 ```
 
-The synthetic test, targeted typecheck/lint, and extension/server build stages passed locally. Browser execution encountered two environmental barriers: the pinned Chrome download returned HTTP 403; an official Debian Chromium 156 alternative was obtained, but the execution sandbox denied Chromium's required socket operation. No successful browser run is inferred from the builds. A test-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` override supports explicit alternate-browser runs without changing defaults. Exact pinned-browser CI remained pending at writing; [VALIDATION.md](VALIDATION.md) owns the final result.
+The synthetic test, targeted typecheck/lint, and extension/server build stages passed locally. Browser execution encountered two environmental barriers: the pinned Chrome download returned HTTP 403; an official Debian Chromium 156 alternative was obtained, but the execution sandbox denied Chromium's required socket operation. No successful browser run is inferred from the local builds. A test-only `PLAYWRIGHT_CHROMIUM_EXECUTABLE` override supports explicit alternate-browser runs without changing defaults. The final GitHub Actions run used pinned Chrome for Testing 158.0.8127.18 and passed 330 tests plus all 20 extension smoke checks; seven existing opt-in headed experiments were skipped. [VALIDATION.md](VALIDATION.md) contains the exact tested commit and evidence.
 
 For a later effectiveness claim, compare upstream and fork on the same tasks, model version, prompts, environment, and call limits. Record functional completion, wrong-element actions, stale-reference recovery, observation tokens using a named tokenizer, total tokens, calls, latency, and full refreshes. Payload reduction should be accepted only alongside satisfactory task behavior.
 

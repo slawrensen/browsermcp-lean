@@ -15,15 +15,15 @@ MCP distribution. See [modification notice](FORK-NOTICE.md),
 
 ## What changes
 
-| Area                                | Upstream at the pinned commit                          | This fork                                                           |
-| ----------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
-| Plain-string accessibility children | Can expand into `undefined [0=D]…`; `find` misses them | Normalize once before rendering, searching and filtering            |
-| Repeated observations               | Full selected snapshot on every read                   | `snapshot --delta`: full baseline, exact line splice, or unchanged  |
-| Context recovery                    | Ordinary fresh snapshot                                | `snapshot --delta --full` explicitly replaces the baseline          |
-| Default read                        | 10,000 characters                                      | 6,000 UTF-16 units, including notices and snapshot metadata         |
-| Whole response                      | Read budget with a fixed status reserve                | All text bounded to 80,000 units, including errors and status lines |
-| Oversized batches                   | No explicit command-count ceiling                      | At most 64 commands and 262,144 input units; reject before effects  |
-| Coexistence                         | Upstream state and default ports                       | Dedicated launcher, state directory, port and extension identity    |
+| Area                                   | Upstream at the pinned commit                          | This fork                                                           |
+| -------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| Plain-string accessibility children    | Can expand into `undefined [0=D]…`; `find` misses them | Normalize once before rendering, searching and filtering            |
+| Repeated observations                  | Full selected snapshot on every read                   | `snapshot --delta`: full baseline, exact line splice, or unchanged  |
+| Context recovery                       | Ordinary fresh snapshot                                | `snapshot --delta --full` explicitly replaces the baseline          |
+| Default page read with `--max` support | 10,000 characters                                      | 6,000 UTF-16 units, including notices and snapshot metadata         |
+| Whole response                         | Read budget with a fixed status reserve                | All text bounded to 80,000 units, including errors and status lines |
+| Oversized batches                      | No explicit command-count ceiling                      | At most 64 commands and 262,144 input units; reject before effects  |
+| Coexistence                            | Upstream state and default ports                       | Dedicated launcher, state directory, port and extension identity    |
 
 Upstream already provides action-only acknowledgements, targeted reads,
 interactive/scoped/depth-limited snapshots, tab groups and multiple profiles.
@@ -80,7 +80,7 @@ Windows path example:
 Claude Code command:
 
 ```sh
-claude mcp add --scope user browsermcp-lean -- node /absolute/path/browsermcp-lean/scripts/lean.mjs
+claude mcp add --scope user browsermcp-lean -- node "/absolute/path/browsermcp-lean/scripts/lean.mjs"
 ```
 
 Use `scripts/lean.mjs`, **not** the upstream npm command or raw `dist/index.js`.
@@ -148,6 +148,9 @@ a fresh baseline. `--max all` explicitly allows up to 75,000 units; it does not
 guarantee that every page fits. A truncated observation identifies itself and
 cannot become a complete delta baseline.
 
+The 6,000-unit default applies to page/data reads supporting `--max`.
+Administrative listings and help use the aggregate 80,000-unit response cap.
+
 ### Correctness rules
 
 - Baselines belong to one client/session, page/document and view. Target,
@@ -185,7 +188,9 @@ complete MCP text responses, including command acknowledgements and metadata:
 Units are JavaScript UTF-16 code units. Ten unchanged observations use **89.69%
 less response text** for this fixture. The fallback's extra 50 units are visible
 overhead; a first baseline or changed page is not free. Both modes explicitly
-use `--max all` so the comparison covers the same complete view.
+use `--max all` so the comparison covers the same complete view. The full
+snapshot column uses this fork's corrected ordinary snapshot path; this is a
+comparison of observation modes, not an upstream-versus-fork task benchmark.
 
 The separate [synthetic report](docs/benchmarks/synthetic-observations.json)
 isolates serializer and history behavior without a browser. Neither report
@@ -230,6 +235,10 @@ pnpm build
 ```
 
 Reload **Browser MCP Lean** in `chrome://extensions` and restart the AI app.
+The daemon replaces itself when the connecting server version is newer. For a
+same-version local rebuild, close every MCP client using the fork and allow its
+ten-minute idle exit before restarting; restarting one app alone can reuse the
+old daemon.
 Updating upstream's npm package does not update this fork. To incorporate new
 upstream commits, fetch `https://github.com/BrowserMCP/mcp.git` into an `upstream`
 remote, merge or rebase deliberately, and rerun the same validation gates.
