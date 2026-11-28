@@ -1,9 +1,10 @@
 {
-  "name": "browsermcp",
+  "name": "browsermcp-lean",
   "type": "module",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
+    "start:lean": "node scripts/lean.mjs",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

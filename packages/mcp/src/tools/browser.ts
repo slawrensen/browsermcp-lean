@@ -16,7 +16,7 @@ const EVERYDAY = [
   "check <target> | uncheck <target>",
   'wait <ms> | wait --text "<text>" | wait <target>',
   "tab list | tab new [<url>] | tab select <id> | tab close",
-  "snapshot [<target>] [-i] [--depth N]",
+  "snapshot [<target>] [-i] [--depth N] [--delta] [--full]",
   'find "<text>"',
   "get text|value|count|url|title [<target>]",
   "screenshot [<target>]",

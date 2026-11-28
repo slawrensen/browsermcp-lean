@@ -145,7 +145,7 @@ export const RELAY_PRODUCT = "browsermcp";
 export const CHROME_WEB_STORE_EXTENSION_ID = "bjfgambnhccakkhmkepdoekmckoijdlc";
 
 /** The ID of the extension built from source (`@browsermcp/extension`), whose manifest has a fixed `key` so every build gets it. The daemon accepts it too: the user still pairs it with **Allow** */
-export const SELF_BUILT_EXTENSION_ID = "imlplcjlhgpajopdbpbngiadkcmdbgob";
+export const SELF_BUILT_EXTENSION_ID = "pmapbgfjjndiedcmigignjkbcpgnjngm";
 
 export const RelayPaths = {
   status: "/browsermcp/status",

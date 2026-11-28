@@ -16,6 +16,22 @@ export type AriaNode = {
   [key: string]: unknown;
 };
 
+/** Playwright's JSON tree represents some text children as strings. Keep that wire shape at the boundary. */
+type SnapshotNode =
+  | string
+  | { role: string; children?: SnapshotNode[]; [key: string]: unknown };
+
+function normalizeNodes(nodes: SnapshotNode[]): AriaNode[] {
+  return nodes.map((node) => {
+    if (typeof node === "string") return { role: "text", text: node };
+    const { children, ...rest } = node;
+    return {
+      ...rest,
+      ...(children ? { children: normalizeNodes(children) } : {}),
+    };
+  });
+}
+
 /**
  * Playwright prefixes refs with their document's frame number (`f2e12`), and a page's main document gets a new number when it navigates. We show the main document's refs without it (`e12`) and add back the prefix seen at the last snapshot when resolving them, so a ref from before a navigation fails instead of hitting the new page's `f3e12`
  */
@@ -33,10 +49,14 @@ export function shortRef(page: Page, ref: string): string {
 }
 
 export async function takeSnapshot(page: Page): Promise<AriaNode[]> {
-  const nodes = (await page.ariaSnapshotJSON({
-    mode: "ai",
-    timeout: 10_000,
-  })) as AriaNode[];
+  // Normalize before rendering, searching or filtering: enumerating a string as
+  // a node prints one attribute per UTF-16 code unit and loses search matches.
+  const nodes = normalizeNodes(
+    (await page.ariaSnapshotJSON({
+      mode: "ai",
+      timeout: 10_000,
+    })) as SnapshotNode[],
+  );
   const prefix = /^(f\d+)e\d+$/.exec(nodes[0]?.ref ?? "")?.[1] ?? "";
   mainPrefixes.set(page, prefix);
   if (prefix) {

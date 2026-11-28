@@ -1,7 +1,7 @@
 /** Output limits and the errors written for the model */
 
 /** Default cap per read command */
-export const READ_CAP = 10_000;
+export const READ_CAP = 6_000;
 /** `--max` can raise a read's cap up to this (`--max all`), a little under the response's cap so one such read fits whole with its status lines */
 export const READ_CAP_MAX = 75_000;
 /** Cap for a whole response. Claude Code refuses MCP results over 25K tokens, and snapshots run about 3 characters per token */
@@ -34,23 +34,66 @@ export function cap(
   hint = 'narrow it with `find "<text>"`, a target (`snapshot <target>`), `--depth N` or `-i`',
 ): string {
   if (text.length <= max) return text;
-  let cut = text.lastIndexOf("\n", max);
-  if (cut < max * 0.8) cut = max;
   const all =
     max >= READ_CAP_MAX
       ? ""
       : text.length <= READ_CAP_MAX
         ? "--max all reads all of it, or "
         : `--max all reads the first ${READ_CAP_MAX}, or `;
-  return `${text.slice(0, cut)}\n… cut at ${cut} of ${text.length} characters: ${all}${hint}`;
+  // The notice is part of the limit, not extra output outside it. Reserve with
+  // the largest possible cut value so the actual notice can only be shorter.
+  const notice = (cut: number) =>
+    `\n… cut at ${cut} of ${text.length} characters: ${all}${hint}`;
+  const room = max - notice(max).length;
+  if (room <= 0) return truncate(`… output cut; narrow it or raise --max`, max);
+  let cut = text.lastIndexOf("\n", room);
+  if (cut < room * 0.8) cut = room;
+  const prefix = safePrefix(text, cut);
+  return prefix + notice(prefix.length);
 }
 
 /** Keeps the end of a log (the newest entries) when it's over `max` */
 export function capTail(text: string, max: number): string {
   if (text.length <= max) return text;
-  let start = text.indexOf("\n", text.length - max);
-  if (start < 0) start = text.length - max;
-  return `… ${start} earlier characters cut; add --filter or raise --max\n${text.slice(start + 1)}`;
+  const notice = (start: number) =>
+    `… ${start} earlier characters cut; add --filter or raise --max\n`;
+  const room = max - notice(text.length).length;
+  if (room <= 0) return truncate(`… earlier output cut; raise --max`, max);
+  let start = text.length - room;
+  const line = text.indexOf("\n", start);
+  if (line >= 0 && line < text.length - 1) start = line + 1;
+  // Never begin in the middle of a supplementary Unicode code point.
+  if (
+    isLowSurrogate(text.charCodeAt(start)) &&
+    isHighSurrogate(text.charCodeAt(start - 1))
+  )
+    start++;
+  return notice(start) + text.slice(start);
+}
+
+/** A prefix bounded in UTF-16 units, without splitting a surrogate pair. */
+export function safePrefix(text: string, max: number): string {
+  let end = Math.max(0, Math.min(text.length, Math.floor(max)));
+  if (
+    isHighSurrogate(text.charCodeAt(end - 1)) &&
+    isLowSurrogate(text.charCodeAt(end))
+  )
+    end--;
+  return text.slice(0, end);
+}
+
+/** A strict, Unicode-safe bound for status lines, errors and tiny budgets. */
+export function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return max > 0 ? `${safePrefix(text, max - 1)}…` : "";
+}
+
+function isHighSurrogate(code: number) {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+function isLowSurrogate(code: number) {
+  return code >= 0xdc00 && code <= 0xdfff;
 }
 
 /** Turns a Playwright error into one line for the model, without its call log */

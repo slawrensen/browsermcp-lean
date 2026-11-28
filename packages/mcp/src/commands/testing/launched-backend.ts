@@ -87,18 +87,23 @@ export class LaunchedBackend implements BrowserBackend {
         }),
       );
     }
-    const child = spawn(chromium.executablePath(), [
-      "--headless=new",
-      "--remote-debugging-port=0",
-      `--user-data-dir=${userDataDir}`,
-      "--no-first-run",
-      "--no-default-browser-check",
-      // On a Mac, a Chromium new to the machine waits on the Keychain for its cookie key (loading no page meanwhile) and prompts the user; this profile's logins are test-only
-      "--use-mock-keychain",
-      "--no-proxy-server",
-      "--window-size=1280,800",
-      "about:blank",
-    ]);
+    // Explicit test-only override for a separately installed browser. CI uses
+    // the Playwright-pinned executable unless the caller opts in.
+    const child = spawn(
+      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? chromium.executablePath(),
+      [
+        "--headless=new",
+        "--remote-debugging-port=0",
+        `--user-data-dir=${userDataDir}`,
+        "--no-first-run",
+        "--no-default-browser-check",
+        // On a Mac, a Chromium new to the machine waits on the Keychain for its cookie key (loading no page meanwhile) and prompts the user; this profile's logins are test-only
+        "--use-mock-keychain",
+        "--no-proxy-server",
+        "--window-size=1280,800",
+        "about:blank",
+      ],
+    );
     const wsEndpoint = await new Promise<string>((resolve, reject) => {
       let output = "";
       const timer = setTimeout(

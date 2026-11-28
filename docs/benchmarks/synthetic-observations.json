@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "benchmark": "browsermcp-lean-synthetic-payloads-v1",
+  "scope": "Synthetic ARIA-like fixture; serializer and snapshot-history functions only; no browser or LLM",
+  "units": {
+    "utf16CodeUnits": "JavaScript string.length, not model tokens or Unicode code points",
+    "utf8Bytes": "Buffer.byteLength(text, 'utf8')",
+    "includes": "Rendered snapshot payload and history envelope",
+    "excludes": "Command acknowledgments, MCP JSON framing, tool schemas, browser execution, latency and task-success rates"
+  },
+  "fixture": {
+    "sha256": "a70243456078e023013446e185cb6bf37948df32cddc6e0d6ba93127fa071fc1",
+    "rows": 80,
+    "repeatedObservations": 10,
+    "source": "Deterministically generated FixtureNode tree in lean-output-benchmark.test.ts; not a captured browser page"
+  },
+  "scenarios": {
+    "normalization": {
+      "unnormalized": {
+        "utf16CodeUnits": 31790,
+        "utf8Bytes": 31801,
+        "sha256": "629fc4dc539c3aa42025677dd3ef3e9b7ed0724653b5b2c47fa84a5543bd7d00"
+      },
+      "normalized": {
+        "utf16CodeUnits": 20896,
+        "utf8Bytes": 20903,
+        "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+      }
+    },
+    "unchanged": {
+      "normal": {
+        "responses": [
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          },
+          {
+            "utf16CodeUnits": 20896,
+            "utf8Bytes": 20903,
+            "sha256": "881b94fbce284d5468d3112f014c550bdf1f441355b610a50f42405bffa1d5ef"
+          }
+        ],
+        "totalUtf16CodeUnits": 208960,
+        "totalUtf8Bytes": 209030
+      },
+      "delta": {
+        "responses": [
+          {
+            "utf16CodeUnits": 20938,
+            "utf8Bytes": 20945,
+            "sha256": "c0f492103354ad2025b8032722f4a4aeee91effdc71c3f890acfd91fd059870c"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          },
+          {
+            "utf16CodeUnits": 46,
+            "utf8Bytes": 46,
+            "sha256": "dbb6221fef614f58d06f0f19282bdad15f63202eb64afc7dd2cfe764bf24573b"
+          }
+        ],
+        "totalUtf16CodeUnits": 21352,
+        "totalUtf8Bytes": 21359
+      },
+      "utf16CodeUnitReductionPercent": 89.78177641653905
+    },
+    "smallChange": {
+      "normal": {
+        "utf16CodeUnits": 20899,
+        "utf8Bytes": 20906,
+        "sha256": "f071ea32d2b2ebf0e41ff3da3c01e742d563e5d746e4074db176669dd76f49b5"
+      },
+      "delta": {
+        "utf16CodeUnits": 147,
+        "utf8Bytes": 147,
+        "sha256": "fd8cea760078dce5228cec7561c14c62c16b724ccd8d0c4119b94c316e13df04"
+      }
+    },
+    "explicitRefresh": {
+      "utf16CodeUnits": 20941,
+      "utf8Bytes": 20948,
+      "sha256": "54d19c05861668232fbe996dfaa686dfa3f2dbf5840fcff72ffcbb81b28e21f6"
+    },
+    "fullFallback": {
+      "normal": {
+        "utf16CodeUnits": 29620,
+        "utf8Bytes": 29627,
+        "sha256": "4cdf1884f84feea39feda3a8a7376386abbf2ff8e10b5c272bab6fad409e0720"
+      },
+      "delta": {
+        "utf16CodeUnits": 29662,
+        "utf8Bytes": 29669,
+        "sha256": "236090d2705abbc28c36c90dee0327745970fec2f9bd3b7bb7c8a6194e917757"
+      }
+    }
+  },
+  "limitations": [
+    "This demonstrates deterministic payload-size mechanics; it is not end-to-end browser validation.",
+    "Repeating an unchanged observation is favorable to delta output and is not representative of every browsing task.",
+    "The old raw-string mismatch is reproduced at the renderer boundary, not by running the upstream server binary.",
+    "Real Chromium fixture tests remain in lean-benchmark.test.ts and must pass separately."
+  ]
+}

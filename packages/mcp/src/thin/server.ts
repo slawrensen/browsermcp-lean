@@ -32,7 +32,7 @@ export type ThinOptions = {
 export function createThinServer(options: ThinOptions) {
   const log = options.log ?? debugLog;
   const server = new Server(
-    { name: "Browser MCP", version: options.version ?? VERSION },
+    { name: "Browser MCP Lean", version: options.version ?? VERSION },
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
   );
 

@@ -83,7 +83,8 @@ export class FakeChromium {
       path.join(tmpdir(), "browsermcp-chromium-"),
     );
     const child = spawn(
-      playwrightChromium.executablePath(),
+      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
+        playwrightChromium.executablePath(),
       [
         "--headless=new",
         "--remote-debugging-port=0",

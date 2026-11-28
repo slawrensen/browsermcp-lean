@@ -24,8 +24,10 @@ import {
   isPageClosedError,
   MAX_IMAGES,
   RESPONSE_CAP,
+  safePrefix,
   sleep,
   StepError,
+  truncate,
 } from "@/commands/output";
 import {
   type CommandLine,
@@ -37,6 +39,7 @@ import {
   type Token,
   tokenize,
 } from "@/commands/parser";
+import { SnapshotHistory } from "@/commands/snapshot-history";
 import { TabState } from "@/commands/tab-state";
 import type {
   BrowserBackend,
@@ -61,8 +64,18 @@ const NO_TAB_MESSAGE =
 export const stepLimits = { defaultMs: 30_000, headroomMs: 5_000 };
 /** How long a step waits for the extension to report the tabs its page opened. Tests change it */
 export const openedTabWait = { ms: 5_000 };
-/** Room kept in the response for status lines, the trailer and notices */
-const STATUS_RESERVE = 2_000;
+/** Reject oversized batches before any command can act. */
+export const MAX_COMMANDS = 64;
+export const MAX_INPUT_CHARS = 262_144;
+const STATUS_LINE_CAP = 512;
+const READ_NOTICE_CAP = 256;
+const ERROR_LINE_CAP = 2_048;
+const TRAILER_CAP = 1_024;
+const PAUSED_CAP = 512;
+const NOT_RUN_CAP = 256;
+/** A failure, page trailer, debugger notice and stopped-batch notice, including separators. */
+const STATUS_RESERVE =
+  ERROR_LINE_CAP + TRAILER_CAP + PAUSED_CAP + NOT_RUN_CAP + 4;
 /** Echoed command lines are cut to this */
 const ECHO_MAX = 300;
 
@@ -82,7 +95,11 @@ type Session = SessionInfo & {
   browser: string | null;
   /** `browser` was chosen with `browser use`: while it's away, new tabs fail rather than open elsewhere */
   browserChosen: boolean;
+  /** Delta baselines are private to this AI session, never shared across agents. */
+  snapshotHistory: SnapshotHistory;
 };
+
+type PrintedEntry = { text: string; onDelivered?: () => void };
 
 export const createCommandEngine: CreateCommandEngine = ({
   backend,
@@ -159,6 +176,7 @@ class Engine implements CommandEngine {
       openedTabs: [],
       browser: null,
       browserChosen: false,
+      snapshotHistory: new SnapshotHistory(),
     });
   }
 
@@ -197,8 +215,22 @@ class Engine implements CommandEngine {
         'commands is a string of command lines, e.g. "goto https://example.com\\nsnapshot -i"',
       );
     }
+    const inputChars =
+      typeof input === "string"
+        ? input.length
+        : input.reduce((sum, line) => sum + line.length + 1, 0);
+    if (inputChars > MAX_INPUT_CHARS) {
+      return errorResult(
+        `Nothing ran: a call accepts at most ${MAX_INPUT_CHARS} input characters. Send a smaller batch`,
+      );
+    }
     const parsed = parseCommands(input);
     if (!parsed.length) return errorResult("No commands. Run `help`");
+    if (parsed.length > MAX_COMMANDS) {
+      return errorResult(
+        `Nothing ran: a call accepts at most ${MAX_COMMANDS} commands. Send a smaller batch`,
+      );
+    }
     // A typo on a later line would otherwise surface only after the earlier steps clicked and typed, leaving the page half-changed
     const checked = parsed.map((line) => checkLine(line, session.capabilities));
     const invalid = checked.filter((line) => typeof line === "string");
@@ -278,29 +310,58 @@ class Engine implements CommandEngine {
     let stoppedBy: string | null = null;
     /** The last step's `→ <url>` note, dropped when the trailer says the same */
     let urlNote: { line: number; note: string; url: string } | null = null;
-    /** What's left of the response cap for read output; status lines and the trailer always fit in what's reserved */
-    let budget = RESPONSE_CAP - STATUS_RESERVE;
-    const pushPrinted = (printed: string[]) => {
+    // Reserve a bounded status and a possible omitted-read notice for EVERY
+    // command. Later actions and failures stay visible even after reads fill the
+    // budget. This includes all separators; no final truncation can invalidate
+    // a snapshot that an earlier onDelivered callback committed.
+    let budget =
+      RESPONSE_CAP -
+      STATUS_RESERVE -
+      lines.length * (STATUS_LINE_CAP + READ_NOTICE_CAP + 2);
+    const pushPrinted = (printed: PrintedEntry[]) => {
       if (!printed.length) return;
-      const text = printed.join("\n");
-      if (text.length <= budget) {
-        out.push(text);
-        budget -= text.length + 1;
+      for (let index = 0; index < printed.length; index++) {
+        const entry = printed[index]!;
+        if (entry.text.length + 1 <= budget) {
+          out.push(entry.text);
+          budget -= entry.text.length + 1;
+          entry.onDelivered?.();
+          continue;
+        }
+        const remainder = printed
+          .slice(index)
+          .map((item) => item.text)
+          .join("\n");
+        // Snapshot entries are atomic: a clipped mode/revision header could
+        // make an incomplete delta look applicable. Keep its baseline intact
+        // and say explicitly that the whole snapshot was omitted instead.
+        const snapshot = !!entry.onDelivered;
+        const prefix = snapshot
+          ? ""
+          : safePrefix(remainder, Math.max(0, budget - 1));
+        if (prefix) out.push(prefix);
+        const hint = `the response is capped at ${RESPONSE_CAP} characters; read less per call`;
+        out.push(
+          truncate(
+            snapshot
+              ? `… snapshot omitted (${remainder.length} characters left out); baseline unchanged: ${hint}`
+              : prefix
+                ? `… cut at ${prefix.length} of ${remainder.length} characters: ${hint}`
+                : `… ${remainder.length} characters left out: ${hint}`,
+            READ_NOTICE_CAP,
+          ),
+        );
+        // A partial entry, including an entirely omitted one, never advances a
+        // delta baseline. Entries printed by an abandoned step arrive too late
+        // to pass through this function and cannot commit either.
+        budget = 0;
         return;
       }
-      const hint = `the response is capped at ${RESPONSE_CAP} characters; read less per call`;
-      const room = budget - hint.length - 40;
-      out.push(
-        room > 200
-          ? `${text.slice(0, room)}\n… cut at ${room} of ${text.length} characters: ${hint}`
-          : `… ${text.length} characters left out: ${hint}`,
-      );
-      budget = 0;
     };
 
     for (const line of lines) {
       const notes: string[] = [];
-      const printed: string[] = [];
+      const printed: PrintedEntry[] = [];
       const { def, args, echo } = line;
       const name = def.name;
       try {
@@ -379,7 +440,12 @@ class Engine implements CommandEngine {
           );
           stoppedBy = "a dialog is open";
         }
-        out.push(`✓ ${echo}${notes.length ? ` — ${notes.join("; ")}` : ""}`);
+        out.push(
+          truncate(
+            `✓ ${echo}${notes.length ? ` — ${notes.join("; ")}` : ""}`,
+            STATUS_LINE_CAP,
+          ),
+        );
         pushPrinted(printed);
         if (stoppedBy) {
           out.push(...notRun(line.step, lines.length, stoppedBy));
@@ -392,7 +458,9 @@ class Engine implements CommandEngine {
           this.log("step failed", name, error);
         }
         pushPrinted(printed);
-        out.push(`✗ step ${line.step}: ${echo} — ${message}`);
+        out.push(
+          truncate(`✗ step ${line.step}: ${echo} — ${message}`, ERROR_LINE_CAP),
+        );
         out.push(...notRun(line.step, lines.length));
         break;
       }
@@ -408,7 +476,10 @@ class Engine implements CommandEngine {
         start.title !== end.title)
     ) {
       out.push(
-        `Page: ${end.url} — ${JSON.stringify(truncate(end.title, 200))}`,
+        truncate(
+          `Page: ${end.url} — ${JSON.stringify(truncate(end.title, 200))}`,
+          TRAILER_CAP,
+        ),
       );
       if (urlNote?.url === end.url) {
         out[urlNote.line] = out[urlNote.line]
@@ -417,7 +488,7 @@ class Engine implements CommandEngine {
       }
     }
     const paused = this.pausedDebuggers(session);
-    if (paused) out.push(paused);
+    if (paused) out.push(truncate(paused, PAUSED_CAP));
     const content: (TextContent | ImageContent)[] = [
       { type: "text", text: out.join("\n") },
       ...images,
@@ -492,7 +563,7 @@ class Engine implements CommandEngine {
   private stepContext(
     session: Session,
     args: StepContext["args"],
-    printed: string[],
+    printed: PrintedEntry[],
     notes: string[],
     images: ImageContent[],
   ): StepContext {
@@ -500,7 +571,8 @@ class Engine implements CommandEngine {
       args,
       io: session.io,
       capabilities: session.capabilities,
-      print: (text) => printed.push(text),
+      snapshotHistory: session.snapshotHistory,
+      print: (text, onDelivered) => printed.push({ text, onDelivered }),
       note: (text) => notes.push(text),
       image: (data, mimeType) => {
         if (images.length >= MAX_IMAGES) {
@@ -927,7 +999,10 @@ function checkLine(
   const name = commandName(line.source);
   const def = COMMANDS_BY_NAME.get(name);
   // Until the line parses, commands that take typed text echo only their name
-  let echo = !def || def.echo ? name : truncate(line.source, ECHO_MAX);
+  let echo =
+    !def || def.echo
+      ? truncate(name, ECHO_MAX)
+      : truncate(line.source, ECHO_MAX);
   try {
     if (!def) {
       throw new StepError(
@@ -948,7 +1023,10 @@ function checkLine(
     checkArgCount(def, args);
     return { ...line, def, args, echo };
   } catch (error) {
-    return `✗ step ${line.step}: ${echo} — ${errorMessage(error)}`;
+    return truncate(
+      `✗ step ${line.step}: ${echo} — ${errorMessage(error)}`,
+      TRAILER_CAP,
+    );
   }
 }
 
@@ -978,17 +1056,18 @@ function notRun(step: number, total: number, reason?: string): string[] {
   if (step >= total) return [];
   const range =
     step + 1 === total ? `Step ${total}` : `Steps ${step + 1}–${total}`;
-  return [`${range} not run${reason ? ` (${reason})` : ""}`];
+  return [
+    truncate(`${range} not run${reason ? ` (${reason})` : ""}`, NOT_RUN_CAP),
+  ];
 }
 
 function dialogLabel(dialog: Dialog) {
   return `${dialog.type()} dialog ${JSON.stringify(truncate(dialog.message(), 200))}`;
 }
 
-function truncate(text: string, max: number) {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
-
 function errorResult(text: string): CallToolResult {
-  return { content: [{ type: "text", text }], isError: true };
+  return {
+    content: [{ type: "text", text: truncate(text, RESPONSE_CAP) }],
+    isError: true,
+  };
 }

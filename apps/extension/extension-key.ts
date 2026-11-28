@@ -1,5 +1,3 @@
-/**
- * The public key in the manifest's `key`, from which Chrome derives the extension's ID, so every build has the same one (`SELF_BUILT_EXTENSION_ID` in `@browsermcp/protocol`), which the Browser MCP server accepts. Only the public key exists: Chrome loads unpacked extensions without the private one. The user still pairs the extension with the server (**Allow** after comparing the code)
- */
+/** Browser MCP Lean public manifest key; no private key is retained. User pairing remains mandatory. */
 export const EXTENSION_KEY =
-  "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1BeDfTIiCM1Z5g26kvFvebDjQLZzvm0KWPOJytAb8fnOXtxblu3Mt9urC74J2cBop1CDYhgI6ZrFRn7TYsBEGNbv1t559mOxtEEhrE2e5CGfFfKxA75aB+la1bFx5iUrplZW8GF7m7ytfKd9Fn+eubmKb4c1B1pqguElVezKjQZqyZJR6UV2s/oJL2+SjgrmZDjIsuKWDSk50WcQ3za8rrXBTFrXJhKK1F/u0wKuBvTSMqLNlXoHNbtUaPVGjxB2opGqqdNsl433yKhHYVnrGAoVnoeeNJNvxhX6XuYapa879r3lV7uLxljeBasQ+CE1asqvUxVVHGnXpm/bWfD6JQIDAQAB";
+  "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwREsgM2dGwSlTBwxvYUGFiyP1xM20hX2t1/ujdfL8lki61ATyiybgOuO6zvSmjnzoAqCVNeDEhd4pGt8w1VfyXC/lfzqjaxMPcUvj94EAYn4QrYwBrUU/TgSjLJLpvLCseR9+WnXJNrfoQfg9FyqPeOBGFXENH+D9iQdAS6Q664oLJyl7xiUZhrySeaPTdDs+YvloLHyq6/10QHB03+BULEkho3lP9V9N1VvTkr4r/r6E/O2IgfxH8z39UEOWNaD23w7Zy5mejYQ4heJVPvUQdG1i1PHTvVJrvyDqlv3m3CUJBsF7EoWnAkd9lz7h5GgY5HWVvCreAyJ9OX7a9X2gwIDAQAB";

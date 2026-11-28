@@ -36,6 +36,10 @@ import {
   shortRef,
   takeSnapshot,
 } from "@/commands/snapshot";
+import {
+  snapshotDocument,
+  type SnapshotHistory,
+} from "@/commands/snapshot-history";
 import type { TabState } from "@/commands/tab-state";
 import { parseTarget, type Target, toLocator } from "@/commands/targets";
 import type { Capability, SessionIO } from "@/contracts";
@@ -46,7 +50,9 @@ export interface StepContext {
   io: SessionIO;
   capabilities: Capability[];
   /** Output of read commands, printed under the step's line */
-  print(text: string): void;
+  print(text: string, onDelivered?: () => void): void;
+  /** This client's bounded snapshot baselines; never shared between sessions. */
+  snapshotHistory: SnapshotHistory;
   /** A short note on the step's line (`✓ click e3 — <note>`) */
   note(text: string): void;
   image(data: Buffer, mimeType: string): void;
@@ -361,6 +367,8 @@ async function screenshot(ctx: StepContext) {
 
 async function snapshotCommand(ctx: StepContext) {
   const page = await ctx.page();
+  const delta = !!(ctx.args.flags.delta || ctx.args.flags.full);
+  const document = delta ? snapshotDocument(page) : "";
   const max = readCap(ctx.args.flags.max);
   const depthFlag = ctx.args.flags.depth;
   const depth = depthFlag === undefined ? Infinity : Number(depthFlag);
@@ -393,10 +401,32 @@ async function snapshotCommand(ctx: StepContext) {
     nodes = [node];
   }
   if (ctx.args.flags.i) nodes = interactiveOnly(nodes);
-  const text = render(nodes, depth);
-  ctx.print(
-    cap(text || (ctx.args.flags.i ? "(nothing interactive)" : "(empty)"), max),
-  );
+  const text =
+    render(nodes, depth) ||
+    (ctx.args.flags.i ? "(nothing interactive)" : "(empty)");
+  if (!delta) {
+    ctx.print(cap(text, max));
+    return;
+  }
+  if (snapshotDocument(page) !== document) {
+    throw new StepError(
+      "The page or a frame navigated while taking the snapshot. Run `snapshot --delta --full` again",
+    );
+  }
+  const observation = ctx.snapshotHistory.prepare({
+    document,
+    view: JSON.stringify([
+      scope?.source ?? "",
+      !!ctx.args.flags.i,
+      Number.isFinite(depth) ? depth : null,
+    ]),
+    text,
+    max,
+    full: !!ctx.args.flags.full,
+  });
+  ctx.print(observation.text, () => {
+    if (snapshotDocument(page) === document) observation.delivered?.();
+  });
 }
 
 /** `wait <ms>` */
@@ -953,9 +983,9 @@ export const COMMANDS: CommandDef[] = [
     name: "snapshot",
     reads: true,
     usage:
-      "snapshot [<target>] [-i] [--depth N] [--max N|all]   # -i: interactive elements, headings, landmarks",
-    help: "Prints the accessibility tree with refs (e12, f1e3 in iframes) to use as targets. -i keeps interactive elements, landmarks, headings and cells. A target or --depth narrows it; refs stay valid either way.",
-    flags: { i: false, depth: true, max: true },
+      "snapshot [<target>] [-i] [--depth N] [--max N|all] [--delta] [--full]",
+    help: "Prints the accessibility tree with refs (e12, f1e3 in iframes). -i keeps interactive elements, landmarks, headings and cells. A target or --depth narrows it. --delta returns full, unchanged or an exact line splice against the named base revision. Splice start is 1-based; delete that many old body lines and insert the lines prefixed '+ '. --full refreshes a missing baseline after context loss. History is per client, tab, document and options; cut snapshots are never baselines. Default read: 6000 characters; --max all: up to 75000.",
+    flags: { i: false, depth: true, max: true, delta: false, full: false },
     maxArgs: 1,
     run: snapshotCommand,
   },

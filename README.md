@@ -1,80 +1,249 @@
-# Browser MCP
+# Browser MCP Lean
 
-Browser MCP lets AI apps (Claude Code, Cursor, VS Code, Codex, Claude Desktop…) use your own Chrome: your signed-in sites, your profile, in tabs of their own. Everything runs on your computer.
+An independent [Browser MCP](https://github.com/BrowserMCP/mcp) fork that reduces
+repeated browser observations while preserving exact text and actionable refs.
+It keeps upstream's single `browser` tool, batched commands, existing signed-in
+Chromium sessions, local pairing, and visible agent tabs.
 
-- **Website and docs**: [browsermcp.io](https://browsermcp.io), [docs](https://browsermcp.io/docs)
-- **Extension**: [Chrome Web Store](https://chromewebstore.google.com/detail/bjfgambnhccakkhmkepdoekmckoijdlc), or [build it yourself](#build-it-yourself)
-- **MCP server**: [`@browsermcp/mcp`](https://www.npmjs.com/package/@browsermcp/mcp) on npm
+**New:** corrected text serialization, opt-in snapshot deltas, and strict output
+budgets. No extra runtime dependency, summarization model, service, or MCP tool.
 
-## How it works
+Based on upstream `a51ddc4ee2210b102468a52b114e6f00e5bd206e` / server **2.5.0**.
+Fork server version: **2.5.0-lean.1**. This project is not the official Browser
+MCP distribution. See [modification notice](FORK-NOTICE.md),
+[research](docs/RESEARCH.md), and [validation](docs/VALIDATION.md).
 
-Each AI app runs the MCP server (`npx @browsermcp/mcp@latest`), a small process that starts one daemon per user and forwards the app's `browser` tool calls to it. The daemon drives the browser's tabs with Playwright, through the extension: a thin `chrome.debugger` relay that only talks to the daemon on `127.0.0.1`, and only after you click **Allow** in its popup once per computer, having checked that its six-digit code matches the one your AI app shows. The extension enforces its own rules whatever the daemon asks: no incognito tabs unless you turned on **Allow in Incognito** for the extension in Chrome, no browser or extension pages, and nothing while you've pressed **Stop**.
+## What changes
 
-| Folder                    | Package                      |                                                                                                                           |
-| ------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `packages/mcp`            | `@browsermcp/mcp`            | The MCP server and the daemon ([README](packages/mcp/README.md))                                                          |
-| `packages/protocol`       | `@browsermcp/protocol`       | The protocol between the extension and the daemon, including pairing                                                      |
-| `packages/extension-core` | `@browsermcp/extension-core` | The extension's browser control: the connection, pairing, the debugger relay, the rules about tabs, tab groups, the badge |
-| `apps/extension`          | `@browsermcp/extension`      | The extension built from this repo: browser control and its popup                                                         |
+| Area                                | Upstream at the pinned commit                          | This fork                                                           |
+| ----------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| Plain-string accessibility children | Can expand into `undefined [0=D]…`; `find` misses them | Normalize once before rendering, searching and filtering            |
+| Repeated observations               | Full selected snapshot on every read                   | `snapshot --delta`: full baseline, exact line splice, or unchanged  |
+| Context recovery                    | Ordinary fresh snapshot                                | `snapshot --delta --full` explicitly replaces the baseline          |
+| Default read                        | 10,000 characters                                      | 6,000 UTF-16 units, including notices and snapshot metadata         |
+| Whole response                      | Read budget with a fixed status reserve                | All text bounded to 80,000 units, including errors and status lines |
+| Oversized batches                   | No explicit command-count ceiling                      | At most 64 commands and 262,144 input units; reject before effects  |
+| Coexistence                         | Upstream state and default ports                       | Dedicated launcher, state directory, port and extension identity    |
 
-## Build it yourself
+Upstream already provides action-only acknowledgements, targeted reads,
+interactive/scoped/depth-limited snapshots, tab groups and multiple profiles.
+Those remain upstream features.
 
-You need Node.js 24 or later, pnpm (`corepack enable`) and Chrome or another Chromium browser (Edge, Brave, Arc…). Firefox has no `debugger` API, so Browser MCP doesn't work there.
+## Install from this fork
 
-The Chrome Web Store version updates itself. A build you load yourself doesn't: you update it by hand (see [Updating](#updating)).
-
-1. Build the extension and the server:
-
-   ```sh
-   git clone https://github.com/BrowserMCP/mcp.git browsermcp
-   cd browsermcp
-   pnpm install
-   pnpm build
-   ```
-
-2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `apps/extension/.output/chrome-mv3`. It's called "Browser MCP (self-built)". If the Chrome Web Store's Browser MCP is installed in the same profile, turn it off, or both would connect to the server as two browsers. Other Chrome profiles with Browser MCP connect too: agents can use tabs in each.
-3. In your AI app's MCP config, run the server you built instead of the one on npm:
-
-   ```json
-   {
-     "mcpServers": {
-       "browsermcp": {
-         "command": "node",
-         "args": ["/path/to/browsermcp/packages/mcp/dist/index.js"]
-       }
-     }
-   }
-   ```
-
-   `npx @browsermcp/mcp@latest` (the docs' setup) works with this extension too: it's the same server, published from this repo.
-
-4. Restart the AI app and ask it to do something in the browser. The first time, the extension's popup asks you to **Allow** the server on this computer: check that its code matches the one the AI app shows.
-
-Every build of this extension has the same ID (`imlplcjlhgpajopdbpbngiadkcmdbgob`, from the `key` in `apps/extension/extension-key.ts`), which the server accepts besides the Chrome Web Store's. A build with another key needs its ID in `BROWSER_MCP_EXTENSION_IDS` (comma-separated) in the server's environment, or on a line of `~/.browsermcp/dev-extension-ids`.
-
-## Updating
-
-Only for a self-built extension: the Chrome Web Store version updates itself.
+Build requirements: **Node.js 24+**, **pnpm 12.9.1** (declared by the repository),
+and Chrome, Edge, Brave or another Chromium browser.
 
 ```sh
-git pull
-pnpm install
+git clone https://github.com/slawrensen/browsermcp-lean.git
+cd browsermcp-lean
+pnpm install --frozen-lockfile
 pnpm build
 ```
 
-Then click the reload button on "Browser MCP (self-built)" in `chrome://extensions`, and restart your AI apps if they run the server from this folder. The extension and the server tell you when the other side is too old for them.
+1. Open `chrome://extensions`, enable Developer mode and choose **Load unpacked**.
+   Select `apps/extension/.output/chrome-mv3`. The extension is **Browser MCP Lean**
+   with its own green browser icon.
+2. Open its popup, click **Settings**, set **Server port** to **9013** and save.
+3. Add the MCP server using the **isolated launcher** below. Use an absolute path
+   on your computer.
+4. Restart the AI app. On first connection, compare its six-digit pairing code
+   with the extension popup and click **Allow**. The existing Stop/Resume
+   controls still apply.
 
-## Development
+Generic MCP configuration:
 
-- `pnpm lint`, `pnpm format` (`pnpm format:fix` fixes it): Oxlint and Oxfmt.
-- `pnpm typecheck`, `pnpm test`: TypeScript and the unit tests (Vitest) of every package. The server's tests run Playwright's Chromium: install it once with `pnpm --filter @browsermcp/mcp exec playwright-core install chromium`.
-- `pnpm smoke`: builds the extension in development mode and the server, loads the extension in headless Chromium and drives it through the server as an AI app would, on random ports and a temporary `BROWSER_MCP_HOME`, so it never touches your own Browser MCP. Screenshots and the daemons' logs go to `apps/extension/.output/smoke/` (`--out <dir>` elsewhere, e.g. for runs at once); a failed section names the step or check that failed, its error and the last call's output, and screenshots the open pages.
-- `pnpm --filter @browsermcp/extension build:dev`: a development build (`apps/extension/.output/chrome-mv3-dev`).
+```json
+{
+  "mcpServers": {
+    "browsermcp-lean": {
+      "command": "node",
+      "args": ["/absolute/path/browsermcp-lean/scripts/lean.mjs"]
+    }
+  }
+}
+```
 
-## Contributing and security
+Windows path example:
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report bugs and send changes, and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+```json
+{
+  "mcpServers": {
+    "browsermcp-lean": {
+      "command": "node",
+      "args": ["C:\\src\\browsermcp-lean\\scripts\\lean.mjs"]
+    }
+  }
+}
+```
 
-## License
+Claude Code command:
 
-[Apache-2.0](LICENSE). Building it for yourself or your team is fine, and so is saying that your tool is compatible with Browser MCP or built on its code. If you publish a modified extension or server (to a browser extension store, npm or anywhere else others install it from), please give it another name and icon, and don't present it as the official Browser MCP or as endorsed by it, so people can tell the two apart. Keep the LICENSE and say what you changed.
+```sh
+claude mcp add --scope user browsermcp-lean -- node /absolute/path/browsermcp-lean/scripts/lean.mjs
+```
+
+Use `scripts/lean.mjs`, **not** the upstream npm command or raw `dist/index.js`.
+The launcher defaults to `~/.browsermcp-lean` and port `9013`; this prevents an
+already-running upstream daemon from silently serving the fork's client.
+`BROWSER_MCP_HOME` and `--port` remain explicit overrides. If changing the port,
+set the extension to the same value.
+
+The fork's extension ID is `pmapbgfjjndiedcmigignjkbcpgnjngm`. Its public key is
+checked against the server allowlist in a test. No private signing key is
+distributed. Upstream's store or self-built extension can remain installed when
+using its own separate server; connect only one extension per profile to each
+daemon to avoid duplicate browser listings.
+
+## Use less context
+
+Agents receive one `browser` tool. Commands are still newline-separated and
+prevalidated before any step runs. Prefer known locators and targeted reads:
+
+```text
+goto https://example.com
+snapshot -i --delta
+```
+
+After an interaction, repeat the same view:
+
+```text
+snapshot -i --delta
+```
+
+An unchanged view returns only a short revision record, plus the normal command
+acknowledgement:
+
+```text
+[snapshot mode=unchanged revision=1 lines=80]
+```
+
+If something changed, the response contains an exact line splice against its
+named baseline. `start` is one-based in the previous snapshot body; remove
+`delete` lines there and insert the lines prefixed with `+ `.
+
+```text
+[snapshot mode=delta revision=2 base=1 lines=80]
+@@ start=31 delete=1 insert=1 @@
++ - button "Save changes" [ref=e95]
+```
+
+Use `help snapshot` for the wire format. If the prior revision is absent from
+the conversation, recover explicitly:
+
+```text
+snapshot -i --delta --full
+```
+
+Narrow long observations before increasing their cap:
+
+```text
+find "Account settings"
+snapshot getByRole('main') -i --depth 3 --delta
+get text getByRole('status') --max 1000
+```
+
+Ordinary `snapshot` keeps its full-output behavior. `--full` alone also requests
+a fresh baseline. `--max all` explicitly allows up to 75,000 units; it does not
+guarantee that every page fits. A truncated observation identifies itself and
+cannot become a complete delta baseline.
+
+### Correctness rules
+
+- Baselines belong to one client/session, page/document and view. Target,
+  interactive mode, depth and budget changes establish separate views.
+- Navigation, same-URL reload, iframe navigation, page closure and reattachment
+  invalidate the relevant identity. A navigation during capture rejects that
+  observation.
+- Comparison includes actionable refs. The browser is freshly observed on every
+  delta call; this is output suppression, not a stale cached browser read.
+- The engine advances history only after including the complete observation in
+  its response. If the aggregate budget cannot fit it, it omits the entire
+  snapshot and leaves the last delivered baseline intact.
+- If a delta would be larger than full output, full output wins.
+- History is in memory, limited to 16 views, 300,000 stored UTF-16 units including
+  keys, and a five-minute age limit checked on access. No snapshot history is
+  persisted to disk.
+
+The server cannot confirm that a client retained a response after network loss,
+host-side truncation or context compaction. Revision records and `--full` make
+recovery explicit.
+
+## What the measurements mean
+
+The [synthetic benchmark](docs/benchmarks/synthetic-observations.json) uses a
+fixed accessibility-tree fixture. Ten repeated observations cost **208,960**
+payload UTF-16 units as full snapshots and **21,352** as one full baseline plus
+nine unchanged replies: **89.78% less payload text for that fixture**. A
+single-status change costs 147 units as a delta versus 20,899 as full text.
+Full refresh and fallback add a small metadata overhead.
+
+These are controlled payload measurements, not model-token counts or proof of
+better task success. Real-browser complete-response measurements are generated
+separately by CI. See [validation](docs/VALIDATION.md) for the actual run status
+and environment limitations.
+
+## Development and verification
+
+```sh
+pnpm lint
+pnpm format
+pnpm typecheck
+pnpm --filter @browsermcp/mcp exec playwright-core install chromium
+pnpm test
+pnpm build
+pnpm smoke
+```
+
+Tests use isolated temporary state and random ports. They do not use the
+production launcher or your signed-in profile. An optional
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` can select a developer-installed Chromium for
+the test harness and smoke runner; the default remains Playwright's pinned
+browser. Record any alternate browser version when reporting results.
+
+To regenerate the synthetic report on macOS/Linux:
+
+```sh
+BROWSER_MCP_SYNTHETIC_BENCHMARK_PATH="$PWD/docs/benchmarks/synthetic-observations.json" \
+  pnpm --filter @browsermcp/mcp exec vitest run src/commands/lean-output-benchmark.test.ts
+```
+
+The browser equivalent uses `BROWSER_MCP_BENCHMARK_PATH` and
+`src/commands/lean-benchmark.test.ts`. CI saves that report as the
+`browsermcp-lean-validation` artifact.
+
+## Updating
+
+```sh
+git pull --ff-only
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+Reload **Browser MCP Lean** in `chrome://extensions` and restart the AI app.
+Updating upstream's npm package does not update this fork. To incorporate new
+upstream commits, fetch `https://github.com/BrowserMCP/mcp.git` into an `upstream`
+remote, merge or rebase deliberately, and rerun the same validation gates.
+
+## Scope and security
+
+This patch retains upstream's local transport, pairing, authenticated clients,
+extension Origin checks, tab ownership and Stop control. It adds no automatic
+action retries. Browser content remains untrusted; a short snapshot is not a
+prompt-injection defense or authorization to perform a consequential action.
+
+Reported upstream upload/reconnect/screenshot issues are tracked in
+[research](docs/RESEARCH.md); this fork does not claim to fix unreproduced ones.
+File access and optional CDP retain upstream's capabilities and associated
+client permissions.
+
+## License and provenance
+
+[Apache-2.0](LICENSE). Original attribution and the upstream source history are
+retained. See [FORK-NOTICE.md](FORK-NOTICE.md). Internal `@browsermcp/*` package
+names are retained for compatibility; the modified server is marked private
+and is not published to upstream's npm namespace.
+
+[Original upstream README](docs/UPSTREAM-README.md) is preserved for reference.
+Its npm, extension identity and default-port instructions describe upstream;
+use this README's installation instructions for Browser MCP Lean.

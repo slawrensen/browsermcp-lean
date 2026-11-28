@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,8 +40,18 @@ jobs:
         run: pnpm --filter @browsermcp/mcp exec playwright-core install --with-deps chromium
 
       - run: pnpm test
+        env:
+          BROWSER_MCP_BENCHMARK_PATH: ${{ github.workspace }}/test-results/controlled-observations.json
       - run: pnpm build
 
       # Drives the built extension through the server in headless Chromium
       - name: Smoke test
         run: pnpm smoke
+
+      - name: Save controlled benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browsermcp-lean-validation
+          path: test-results/controlled-observations.json
+          if-no-files-found: warn

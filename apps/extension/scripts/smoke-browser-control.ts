@@ -1002,7 +1002,7 @@ async function saveScreenshot(client: Client, name: string) {
 async function launchChromium(profile = "profile") {
   const userDataDir = path.join(tempRoot, profile);
   const child = spawn(
-    chromium.executablePath(),
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? chromium.executablePath(),
     [
       "--headless=new",
       "--remote-debugging-port=0",

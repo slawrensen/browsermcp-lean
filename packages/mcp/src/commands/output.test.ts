@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { cap, READ_CAP, READ_CAP_MAX, readCap } from "@/commands/output";
+import {
+  cap,
+  capTail,
+  READ_CAP,
+  READ_CAP_MAX,
+  readCap,
+  safePrefix,
+  truncate,
+} from "@/commands/output";
 
 describe("readCap", () => {
   it("takes a number, all, or nothing", () => {
@@ -31,5 +39,36 @@ describe("cap", () => {
     expect(cap(lines(1000), READ_CAP_MAX, "narrow it")).toMatch(
       /characters: narrow it$/,
     );
+  });
+
+  it("includes truncation notices in the requested limit", () => {
+    const text = "🧭 café 数据\n".repeat(1000);
+    for (const max of [1, 2, 8, 32, 127, 300, READ_CAP]) {
+      for (const result of [
+        cap(text, max),
+        capTail(text, max),
+        truncate(text, max),
+      ]) {
+        expect(result.length).toBeLessThanOrEqual(max);
+        expect(result).not.toMatch(/[\uD800-\uDFFF]/u);
+        expect(result).toContain("…");
+      }
+    }
+  });
+
+  it("does not split supplementary Unicode at either boundary", () => {
+    expect(safePrefix("a🧭b", 2)).toBe("a");
+    expect(safePrefix("a🧭b", 3)).toBe("a🧭");
+    const text = "🧭".repeat(1000);
+    for (let max = 80; max < 120; max++) {
+      expect(cap(text, max)).not.toMatch(/[\uD800-\uDFFF]/u);
+      expect(capTail(text, max)).not.toMatch(/[\uD800-\uDFFF]/u);
+    }
+  });
+
+  it("keeps the newest tail even when a log has no newlines", () => {
+    const text = "old".repeat(1000) + "newest 🧭";
+    expect(capTail(text, 150)).toContain("newest 🧭");
+    expect(capTail(text, 150).length).toBeLessThanOrEqual(150);
   });
 });
