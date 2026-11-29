@@ -136,6 +136,8 @@ export class LaunchedBackend implements BrowserBackend {
         child.once("error", fail);
         child.once("exit", onExit);
       });
+      // Keep draining owned Chromium's diagnostics after collecting its endpoint.
+      child.stderr?.resume();
       browser = await chromium.connectOverCDP(wsEndpoint);
       const context = browser.contexts()[0];
       const backend = new LaunchedBackend(child, browser, context, userDataDir);
@@ -223,7 +225,7 @@ export class LaunchedBackend implements BrowserBackend {
 
   async close() {
     await this.browser.close().catch(() => {});
-    if (this.process.exitCode === null) {
+    if (this.process.exitCode === null && this.process.signalCode === null) {
       const exited = new Promise((resolve) =>
         this.process.once("exit", resolve),
       );

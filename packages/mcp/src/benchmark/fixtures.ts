@@ -85,7 +85,7 @@ const select = (
   values: string[],
   selected: string,
 ) =>
-  `<label>${escape(label)} <select name="${name}">${values.map((value) => `<option${value === selected ? " selected" : ""}>${escape(value)}</option>`).join("")}</select></label>`;
+  `<label for="field-${name}">${escape(label)}</label><select id="field-${name}" name="${name}">${values.map((value) => `<option${value === selected ? " selected" : ""}>${escape(value)}</option>`).join("")}</select>`;
 const hidden = (name: string, value: string) =>
   `<input type="hidden" name="${name}" value="${escape(value)}">`;
 const equal = isDeepStrictEqual;
