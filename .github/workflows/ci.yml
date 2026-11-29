@@ -42,7 +42,12 @@ jobs:
       - run: pnpm test
         env:
           BROWSER_MCP_BENCHMARK_PATH: ${{ github.workspace }}/test-results/controlled-observations.json
+          BROWSER_MCP_AGENT_SMOKE_PATH: ${{ github.workspace }}/test-results/agent-fixture-smoke.json
       - run: pnpm build
+
+      # Builds the opt-in live-agent runner; this does not call a model API.
+      - run: pnpm bench:build
+      - run: pnpm bench --plan --repeats 2 --seed 42
 
       # Drives the built extension through the server in headless Chromium
       - name: Smoke test
@@ -58,4 +63,5 @@ jobs:
           path: |
             test-results/controlled-observations.json
             test-results/native-tab-audio.json
+            test-results/agent-fixture-smoke.json
           if-no-files-found: warn

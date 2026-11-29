@@ -240,6 +240,34 @@ isolates serializer and history behavior without a browser. Neither report
 counts model tokens or establishes better task success. See
 [validation](docs/VALIDATION.md) for CI evidence and the limits of the tests.
 
+## Real agent benchmark
+
+The opt-in [agent benchmark](docs/AGENT-BENCHMARK.md) compares full and delta
+snapshots while a live model chooses actions against seven local browser
+workflows. Both arms use the same model, prompt, tools, task seed and budgets,
+with fresh application state and Chromium profiles. Independent state graders
+check the requested result and unintended changes. Provider usage counts the
+whole conversation, including errors and explicit full-snapshot recovery.
+
+```sh
+pnpm bench:build
+pnpm bench --list
+pnpm bench --plan --repeats 3 --seed 42
+# Set ANTHROPIC_API_KEY in the environment, then select an available model:
+pnpm bench --provider anthropic --model MODEL --repeats 3 --seed 42 --output test-results/agent-benchmark
+```
+
+An `openai` adapter also accepts OpenAI-compatible chat-completions endpoints.
+The default plan contains 21 paired instances / 42 episodes. Runs preserve
+raw traces, per-task grades, token usage, timings, paired confidence summaries,
+and provenance. Missing usage stays unknown; cost requires explicit prices.
+No paid model trial runs automatically in CI.
+
+This exercises the production command engine in real Chromium, without the
+extension/relay transport. Scripted fixture checks validate the harness and
+remain separate from live-agent results. No live-model success or token-saving
+claim is implied by the earlier 89.69% text measurement.
+
 ## Development and verification
 
 ```sh
