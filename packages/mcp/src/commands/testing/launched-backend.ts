@@ -105,27 +105,57 @@ export class LaunchedBackend implements BrowserBackend {
         "about:blank",
       ],
     );
-    const wsEndpoint = await new Promise<string>((resolve, reject) => {
-      let output = "";
-      const timer = setTimeout(
-        () => reject(new Error(`Chromium didn't start: ${output}`)),
-        20_000,
-      );
-      child.stderr?.on("data", (data: Buffer) => {
-        output += data.toString();
-        const match = /DevTools listening on (ws:\S+)/.exec(output);
-        if (match) {
+    let browser: Browser | undefined;
+    try {
+      const wsEndpoint = await new Promise<string>((resolve, reject) => {
+        let output = "";
+        const timer = setTimeout(
+          () => fail(new Error(`Chromium didn't start: ${output}`)),
+          20_000,
+        );
+        const cleanup = () => {
           clearTimeout(timer);
-          resolve(match[1]);
-        }
+          child.stderr?.off("data", onData);
+          child.off("error", fail);
+          child.off("exit", onExit);
+        };
+        const fail = (error: Error) => {
+          cleanup();
+          reject(error);
+        };
+        const onExit = () => fail(new Error(`Chromium exited: ${output}`));
+        const onData = (data: Buffer) => {
+          output += data.toString();
+          const match = /DevTools listening on (ws:\S+)/.exec(output);
+          if (match) {
+            cleanup();
+            resolve(match[1]);
+          }
+        };
+        child.stderr?.on("data", onData);
+        child.once("error", fail);
+        child.once("exit", onExit);
       });
-      child.on("exit", () => reject(new Error(`Chromium exited: ${output}`)));
-    });
-    const browser = await chromium.connectOverCDP(wsEndpoint);
-    const context = browser.contexts()[0];
-    const backend = new LaunchedBackend(child, browser, context, userDataDir);
-    for (const page of context.pages()) backend.add(page);
-    return backend;
+      browser = await chromium.connectOverCDP(wsEndpoint);
+      const context = browser.contexts()[0];
+      const backend = new LaunchedBackend(child, browser, context, userDataDir);
+      for (const page of context.pages()) backend.add(page);
+      return backend;
+    } catch (error) {
+      await browser?.close().catch(() => {});
+      if (child.pid && child.exitCode === null && child.signalCode === null) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 5_000);
+          child.once("exit", () => {
+            clearTimeout(timer);
+            resolve();
+          });
+          child.kill();
+        });
+      }
+      rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5 });
+      throw error;
+    }
   }
 
   private add(page: Page): number {

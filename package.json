@@ -4,6 +4,8 @@
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
+    "bench:build": "pnpm --filter @browsermcp/mcp bench:build",
+    "bench": "node packages/mcp/dist/benchmark/cli.js",
     "start:lean": "node scripts/lean.mjs",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",

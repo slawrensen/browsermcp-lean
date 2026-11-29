@@ -20,6 +20,7 @@
     "dist"
   ],
   "scripts": {
+    "bench:build": "tsup --config benchmark.config.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsup && shx chmod +x dist/index.js",
     "prepare": "npm run build",
